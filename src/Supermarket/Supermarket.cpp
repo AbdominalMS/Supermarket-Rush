@@ -1,0 +1,192 @@
+#include "Supermarket.h"
+#include "FileIO.h"
+#include "../Models/Product.h"
+#include "../Models/Customer.h"
+#include "../Models/Counter.h"
+#include "../Models/Transaction.h"
+#include "../Events/Event.h"
+#include "../DataStructures/Sorting.h"
+
+Supermarket::Supermarket()
+{
+}
+
+Supermarket::~Supermarket()
+{
+	// TODO: delete every Counter, Product, Customer, Transaction and Event exactly once
+}
+
+// ================= entry points =================
+
+bool Supermarket::loadInput(const std::string& fileName)
+{
+	return FileIO::loadInput(fileName, *this);
+}
+
+void Supermarket::simulate()
+{
+	// TODO: loop over time steps until isFinished():
+	//   finishServices(); endBreaksAndOpenCounters(); executeEvents(); autoEscalate(); assignCounters(); currentTime++;
+}
+
+bool Supermarket::writeOutput(const std::string& fileName)
+{
+	return FileIO::writeOutput(fileName, *this);
+}
+
+// ================= setup =================
+
+void Supermarket::setUtilities(int pay, int bag, int pe, int ps, int autoE)
+{
+	payDuration = pay;
+	bagDuration = bag;
+	expressPerItem = pe;
+	standardPerItem = ps;
+	autoEscalationLimit = autoE;
+}
+
+void Supermarket::setCounters(Counter** counterArray, int count)
+{
+	counters = counterArray;
+	counterCount = count;
+}
+
+bool Supermarket::addInitialProduct(Product* p)
+{
+	// TODO
+	return false;
+}
+
+void Supermarket::addEvent(Event* e)
+{
+	// TODO
+}
+
+// ================= time step =================
+
+void Supermarket::finishServices()
+{
+	// TODO
+}
+
+void Supermarket::endBreaksAndOpenCounters()
+{
+	// TODO
+}
+
+void Supermarket::executeEvents()
+{
+	// TODO
+}
+
+void Supermarket::autoEscalate()
+{
+	// TODO
+}
+
+void Supermarket::assignCounters()
+{
+	// TODO
+}
+
+// ================= helpers =================
+
+bool Supermarket::isFinished() const
+{
+	// TODO
+	return true;
+}
+
+Counter* Supermarket::chooseQueueFor(Customer* c) const
+{
+	// TODO
+	return nullptr;
+}
+
+bool Supermarket::startService(Customer* c, Counter* counter)
+{
+	// TODO
+	return false;
+}
+
+int Supermarket::computePriority(Customer* c) const
+{
+	// TODO
+	return 0;
+}
+
+void Supermarket::log(const std::string& line)
+{
+	// TODO
+}
+
+// ================= customer operations =================
+
+void Supermarket::checkIn(Customer* c)
+{
+	// TODO
+}
+
+void Supermarket::customerLeave(int customerId)
+{
+	// TODO
+}
+
+void Supermarket::escalateCustomer(int customerId, bool automatic)
+{
+	// TODO
+}
+
+// ================= product operations =================
+
+void Supermarket::addProduct(Product* p)
+{
+	// TODO
+}
+
+void Supermarket::removeProduct(int productId)
+{
+	// TODO
+}
+
+void Supermarket::updateProduct(int productId, int newPrice, int newStock)
+{
+	// TODO
+}
+
+void Supermarket::restockProduct(int productId, int quantity)
+{
+	// TODO
+}
+
+void Supermarket::findProductById(int productId)
+{
+	// TODO
+}
+
+void Supermarket::findProductByName(const std::string& name)
+{
+	// TODO
+}
+
+void Supermarket::sortReport(SortKey key, SortOrder order)
+{
+	// TODO
+}
+
+// ================= transactions =================
+
+void Supermarket::undoLastTransaction()
+{
+	// TODO
+}
+
+// ================= getters =================
+
+int Supermarket::getCounterCount() const { return counterCount; }
+Counter* Supermarket::getCounter(int index) const { return counters[index]; }
+LinkedQueue<Customer*>& Supermarket::getDoneCustomers() { return doneCustomers; }
+LinkedQueue<std::string>& Supermarket::getOperationsLog() { return operationsLog; }
+LinkedQueue<std::string>& Supermarket::getSortReports() { return sortReports; }
+BSTree<Product*>& Supermarket::getCatalogue() { return catalogue; }
+const Statistics& Supermarket::getStatistics() const { return stats; }

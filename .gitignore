@@ -1,0 +1,18 @@
+# IDE / build folders
+.vs/
+.vscode/
+.idea/
+out/
+build/
+cmake-build-*/
+x64/
+Debug/
+Release/
+*.user
+
+# Binaries (the course says: do not submit executables)
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
