@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+using namespace std;
 #include "../Defs.h"
 #include "../DataStructures/LinkedQueue.h"
 #include "../DataStructures/LinkedStack.h"
@@ -34,8 +35,8 @@ private:
 	LinkedStack<Transaction*> history;     // Undo pops the latest transaction
 
 	// ---- output buffers (written after the customer lines) ----
-	LinkedQueue<std::string> operationsLog;
-	LinkedQueue<std::string> sortReports;
+	LinkedQueue<string> operationsLog;
+	LinkedQueue<string> sortReports;
 
 	Statistics stats;
 	int currentTime = 0;
@@ -53,7 +54,7 @@ private:
 	Counter* chooseQueueFor(Customer* c) const;     // smallest load, Standard before Express, then lower number
 	bool startService(Customer* c, Counter* counter); // deduct stock, compute ST & bill; false if nothing accepted
 	int computePriority(Customer* c) const;         // Express priority equation (document your weights!)
-	void log(const std::string& line);
+	void log(const string& line);
 
 public:
 	Supermarket();
@@ -62,9 +63,9 @@ public:
 	Supermarket& operator=(const Supermarket&) = delete;
 
 	// ---- entry points used by main ----
-	bool loadInput(const std::string& fileName);
+	bool loadInput(const string& fileName);
 	void simulate();
-	bool writeOutput(const std::string& fileName);
+	bool writeOutput(const string& fileName);
 
 	// ---- setup (called by the loader) ----
 	void setUtilities(int pay, int bag, int pe, int ps, int autoE);
@@ -83,7 +84,7 @@ public:
 	void updateProduct(int productId, int newPrice, int newStock);
 	void restockProduct(int productId, int quantity);
 	void findProductById(int productId);
-	void findProductByName(const std::string& name);
+	void findProductByName(const string& name);
 	void sortReport(SortKey key, SortOrder order);
 
 	// ---- transactions ----
@@ -93,8 +94,8 @@ public:
 	int getCounterCount() const;
 	Counter* getCounter(int index) const;
 	LinkedQueue<Customer*>& getDoneCustomers();
-	LinkedQueue<std::string>& getOperationsLog();
-	LinkedQueue<std::string>& getSortReports();
+	LinkedQueue<string>& getOperationsLog();
+	LinkedQueue<string>& getSortReports();
 	BSTree<Product*>& getCatalogue();
 	const Statistics& getStatistics() const;
 };

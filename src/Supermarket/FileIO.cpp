@@ -8,9 +8,9 @@
 #include "../Events/ProductEvents.h"
 #include "../Events/UndoEvent.h"
 
-bool FileIO::loadInput(const std::string& fileName, Supermarket& sm)
+bool FileIO::loadInput(const string& fileName, Supermarket& sm)
 {
-	std::ifstream in(fileName);
+	ifstream in(fileName);
 	if (!in)
 		return false;
 
@@ -23,9 +23,9 @@ bool FileIO::loadInput(const std::string& fileName, Supermarket& sm)
 	return true;
 }
 
-bool FileIO::writeOutput(const std::string& fileName, Supermarket& sm)
+bool FileIO::writeOutput(const string& fileName, Supermarket& sm)
 {
-	std::ofstream out(fileName);
+	ofstream out(fileName);
 	if (!out)
 		return false;
 

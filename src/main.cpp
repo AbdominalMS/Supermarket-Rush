@@ -1,19 +1,20 @@
 #include <iostream>
 #include <string>
 #include "Supermarket/Supermarket.h"
+using namespace std;
 
 int main()
 {
-	std::string inputFile, outputFile;
-	std::cout << "Input file name: ";
-	std::cin >> inputFile;
-	std::cout << "Output file name: ";
-	std::cin >> outputFile;
+	string inputFile, outputFile;
+	cout << "Input file name: ";
+	cin >> inputFile;
+	cout << "Output file name: ";
+	cin >> outputFile;
 
 	Supermarket supermarket;
 	if (!supermarket.loadInput(inputFile))
 	{
-		std::cout << "Could not open " << inputFile << "\n";
+		cout << "Could not open " << inputFile << "\n";
 		return 1;
 	}
 
@@ -21,10 +22,10 @@ int main()
 
 	if (!supermarket.writeOutput(outputFile))
 	{
-		std::cout << "Could not write " << outputFile << "\n";
+		cout << "Could not write " << outputFile << "\n";
 		return 1;
 	}
 
-	std::cout << "Simulation finished. Output written to " << outputFile << "\n";
+	cout << "Simulation finished. Output written to " << outputFile << "\n";
 	return 0;
 }

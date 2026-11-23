@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+using namespace std;
 #include "Event.h"
 #include "../Defs.h"
 
@@ -59,9 +60,9 @@ public:
 class FindByNameEvent : public Event
 {
 private:
-	std::string name;
+	string name;
 public:
-	FindByNameEvent(int timestamp, const std::string& name);
+	FindByNameEvent(int timestamp, const string& name);
 	void execute(Supermarket* pSM) override;
 };
 

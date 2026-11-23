@@ -41,7 +41,7 @@ void FindByIdEvent::execute(Supermarket* pSM)
 	// TODO: pSM->findProductById(productId);
 }
 
-FindByNameEvent::FindByNameEvent(int timestamp, const std::string& name)
+FindByNameEvent::FindByNameEvent(int timestamp, const string& name)
 	: Event(timestamp), name(name) {}
 
 void FindByNameEvent::execute(Supermarket* pSM)

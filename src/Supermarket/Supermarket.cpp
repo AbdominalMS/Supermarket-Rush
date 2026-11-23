@@ -18,7 +18,7 @@ Supermarket::~Supermarket()
 
 // ================= entry points =================
 
-bool Supermarket::loadInput(const std::string& fileName)
+bool Supermarket::loadInput(const string& fileName)
 {
 	return FileIO::loadInput(fileName, *this);
 }
@@ -29,7 +29,7 @@ void Supermarket::simulate()
 	//   finishServices(); endBreaksAndOpenCounters(); executeEvents(); autoEscalate(); assignCounters(); currentTime++;
 }
 
-bool Supermarket::writeOutput(const std::string& fileName)
+bool Supermarket::writeOutput(const string& fileName)
 {
 	return FileIO::writeOutput(fileName, *this);
 }
@@ -115,7 +115,7 @@ int Supermarket::computePriority(Customer* c) const
 	return 0;
 }
 
-void Supermarket::log(const std::string& line)
+void Supermarket::log(const string& line)
 {
 	// TODO
 }
@@ -164,7 +164,7 @@ void Supermarket::findProductById(int productId)
 	// TODO
 }
 
-void Supermarket::findProductByName(const std::string& name)
+void Supermarket::findProductByName(const string& name)
 {
 	// TODO
 }
@@ -186,7 +186,7 @@ void Supermarket::undoLastTransaction()
 int Supermarket::getCounterCount() const { return counterCount; }
 Counter* Supermarket::getCounter(int index) const { return counters[index]; }
 LinkedQueue<Customer*>& Supermarket::getDoneCustomers() { return doneCustomers; }
-LinkedQueue<std::string>& Supermarket::getOperationsLog() { return operationsLog; }
-LinkedQueue<std::string>& Supermarket::getSortReports() { return sortReports; }
+LinkedQueue<string>& Supermarket::getOperationsLog() { return operationsLog; }
+LinkedQueue<string>& Supermarket::getSortReports() { return sortReports; }
 BSTree<Product*>& Supermarket::getCatalogue() { return catalogue; }
 const Statistics& Supermarket::getStatistics() const { return stats; }

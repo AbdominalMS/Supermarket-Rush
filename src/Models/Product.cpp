@@ -1,13 +1,13 @@
 #include "Product.h"
 
-Product::Product(int id, const std::string& name, const std::string& category, int unitPrice, int stock)
+Product::Product(int id, const string& name, const string& category, int unitPrice, int stock)
 	: id(id), name(name), category(category), unitPrice(unitPrice), stock(stock)
 {
 }
 
 int Product::getId() const { return id; }
-const std::string& Product::getName() const { return name; }
-const std::string& Product::getCategory() const { return category; }
+const string& Product::getName() const { return name; }
+const string& Product::getCategory() const { return category; }
 int Product::getUnitPrice() const { return unitPrice; }
 int Product::getStock() const { return stock; }
 
