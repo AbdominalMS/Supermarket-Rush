@@ -139,7 +139,7 @@
     </Manifest>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="DataStructures\BSTree.h" />
+    <ClInclude Include="DataStructures\IdTable.h" />
     <ClInclude Include="DataStructures\LinkedQueue.h" />
     <ClInclude Include="DataStructures\LinkedStack.h" />
     <ClInclude Include="DataStructures\Node.h" />
