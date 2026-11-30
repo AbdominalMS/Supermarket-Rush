@@ -188,5 +188,5 @@ Counter* Supermarket::getCounter(int index) const { return counters[index]; }
 LinkedQueue<Customer*>& Supermarket::getDoneCustomers() { return doneCustomers; }
 LinkedQueue<string>& Supermarket::getOperationsLog() { return operationsLog; }
 LinkedQueue<string>& Supermarket::getSortReports() { return sortReports; }
-IdTable<Product*>& Supermarket::getCatalogue() { return catalogue; }
+HashTable<Product*>& Supermarket::getCatalogue() { return catalogue; }
 const Statistics& Supermarket::getStatistics() const { return stats; }

@@ -5,7 +5,7 @@ using namespace std;
 #include "../DataStructures/LinkedQueue.h"
 #include "../DataStructures/LinkedStack.h"
 #include "../DataStructures/PriQueue.h"
-#include "../DataStructures/IdTable.h"
+#include "../DataStructures/HashTable.h"
 
 class Product;
 class Customer;
@@ -27,8 +27,8 @@ private:
 	// ---- lists ----
 	Counter** counters = nullptr;          // fixed size N, index i -> counter i+1
 	int counterCount = 0;
-	IdTable<Product*> catalogue;           // key = product ID
-	IdTable<Customer*> customers;          // key = customer ID, owns all customers (lookup for L / U)
+	HashTable<Product*> catalogue;           // key = product ID
+	HashTable<Customer*> customers;          // key = customer ID, owns all customers (lookup for L / U)
 	LinkedQueue<Event*> events;            // already sorted by timestamp in the file
 	PriQueue<Customer*> expressQueue;      // store-wide Express priority queue
 	LinkedQueue<Customer*> doneCustomers;  // keep ordered by (FT, items, ID) for the output
@@ -96,6 +96,6 @@ public:
 	LinkedQueue<Customer*>& getDoneCustomers();
 	LinkedQueue<string>& getOperationsLog();
 	LinkedQueue<string>& getSortReports();
-	IdTable<Product*>& getCatalogue();
+	HashTable<Product*>& getCatalogue();
 	const Statistics& getStatistics() const;
 };
