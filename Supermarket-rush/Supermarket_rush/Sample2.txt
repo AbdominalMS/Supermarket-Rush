@@ -1,0 +1,24 @@
+2 2 3 1 2
+E 1 4 2
+S 1 6 3
+12
+4
+101 Milk Dairy 25 20
+102 Bread Bakery 12 30
+103 Eggs Dairy 40 15
+104 Apple Produce 8 50
+14
+C R 2 1 2 101 2 102 1
+C E 3 2 1 103 2
+A 4 105 Butter Dairy 55 10
+F 5 105
+G 6 Milk
+R 7 101 15
+M 8 102 14 25
+C R 9 3 2 104 5 105 1
+U 10 3
+C R 11 4 1 103 3
+L 12 4
+O 13 P A
+D 14 104
+Z 15

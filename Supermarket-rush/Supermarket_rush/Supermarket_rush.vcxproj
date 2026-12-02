@@ -169,6 +169,11 @@
     <ClCompile Include="Supermarket\FileIO.cpp" />
     <ClCompile Include="Supermarket\Supermarket.cpp" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="Sample 1.txt" />
+    <Text Include="Sample 2.txt" />
+    <Text Include="Sample 3.txt" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
