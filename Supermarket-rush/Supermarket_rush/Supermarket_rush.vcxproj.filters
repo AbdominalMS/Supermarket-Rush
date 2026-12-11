@@ -15,7 +15,7 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="DataStructures\BSTree.h">
+    <ClInclude Include="DataStructures\HashTable.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="DataStructures\LinkedQueue.h">
@@ -98,5 +98,10 @@
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="Sample 1.txt" />
+    <Text Include="Sample 2.txt" />
+    <Text Include="Sample 3.txt" />
   </ItemGroup>
 </Project>
