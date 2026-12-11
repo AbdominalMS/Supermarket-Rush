@@ -1,3 +1,7 @@
+#include <iostream>
+#include<sstream>
+#include<climits>
+#include<string>
 #include "Supermarket.h"
 #include "FileIO.h"
 #include "../Models/Product.h"
@@ -82,6 +86,8 @@ namespace
 
 Supermarket::Supermarket()
 {
+
+
 }
 
 Supermarket::~Supermarket()
@@ -133,8 +139,13 @@ void Supermarket::setCounters(Counter** counterArray, int count)
 
 bool Supermarket::addInitialProduct(Product* p)
 {
-	// TODO
-	return false;
+	
+	if (p == nullptr)
+		return false;
+
+	if (p->getUnitPrice() <= 0 || p->getStock() < 0)
+		return false;
+	return catalogue.insert(p->getId(), p);
 }
 
 void Supermarket::addEvent(Event* e)
@@ -457,37 +468,139 @@ void Supermarket::escalateCustomer(int customerId, bool automatic)
 
 void Supermarket::addProduct(Product* p)
 {
-	// TODO
+	if (p == nullptr) return;
+
+	if (p->getUnitPrice() <= 0 || p->getStock() < 0) {
+		log("ADD" + to_string(p->getId()) + "-> Rejected: Invalid Product Data");
+
+		delete p;
+		return;
+	}
+
+	if (!catalogue.insert(p->getId(), p)) {
+		log("ADD " + to_string(p->getId()) + "-> Rejected: Duplicate ID");
+		delete p;
+		return;
+	}
+
+	log("ADD " + to_string(p->getId()) + " " + p->getName() + " -> Done");
 }
 
 void Supermarket::removeProduct(int productId)
 {
-	// TODO
+	Product* p = nullptr;
+
+	if (!catalogue.remove(productId, p)) {
+		log("REMOVE " + to_string(productId) + "-> REJECTED: PRODUCT NOT FOUND");
+
+		return;
+	}
+
+	log("REMOVE " + to_string(productId) + "-> OK");
+
+	delete p;
 }
 
 void Supermarket::updateProduct(int productId, int newPrice, int newStock)
 {
-	// TODO
+	Product* p = nullptr;
+
+	if (!catalogue.find(productId, p))
+	{
+		log("UPDATE " + to_string(productId) + " -> REJECTED: PRODUCT NOT FOUND");
+
+		return;
+	}
+
+	if (newPrice <= 0 || newStock < 0) {
+		log("UPDATE " + to_string(productId) + " -> REJECTED: INVALID PRICE OR STOCK");
+
+		return;
+	}
+	p->setUnitPrice(newPrice);
+	p->setStock(newStock);
+
+	log("UPDATE: " + to_string(productId) + " PRICE = " + to_string(newPrice) + " STOCK = " + to_string(newStock) + " -> OK");
 }
 
 void Supermarket::restockProduct(int productId, int quantity)
 {
-	// TODO
+	Product* p = nullptr;
+
+	if (!catalogue.find(productId, p))
+	{
+		log("RESTOCK: " + to_string(productId) + " -> REJECTED: PRODUCT NOT FOUND");
+
+		return;
+	}
+
+	if (quantity <= 0 || p->getStock() > INT_MAX - quantity) {
+		log("RESTOCK: " + to_string(productId) + "-> REJECTED: invalid Quantity");
+
+		return;
+	}
+	p->addStock(quantity);
+
+	log("RESTOCK: " + to_string(productId) + " + " + to_string(quantity) + " -> OK");
 }
 
 void Supermarket::findProductById(int productId)
 {
-	// TODO
-}
+	Product* p = nullptr;
 
+	if (!catalogue.find(productId, p)) {
+		log("Find ID " + to_string(productId) + " -> Not Found");
+
+		return;
+	}
+
+	ostringstream message;
+
+	message << "Find ID " << productId << " -> " << p->getName() << " " << p->getCategory() << "  " << "price = " << p->getUnitPrice() << " " << "Stock = " << p->getStock();
+	log(message.str());
+}
+// No function to get Name in Hash Tables
+// pros should iterate through all products
 void Supermarket::findProductByName(const string& name)
 {
-	// TODO
+	int n = catalogue.getCount();
+
+	Product** Products = (n > 0) ? new Product * [n] : nullptr;
+
+	catalogue.toArray(Products);
+
+	ostringstream result;
+
+	int matches = 0;
+
+	
+	for (int i = 0; i < n; i++) {
+		if (Products[i]->getName() == name) {
+			Product* p = Products[i];
+
+			result << p->getId() << " " << p->getName() << " " << p->getCategory() << " " << p->getUnitPrice() << " " << p->getStock() << " \n";
+
+			matches++;
+		}
+	}
+
+	if (matches == 0) {
+		log("FIND NAME " + name + " -> NOT FOUND");
+	}
+	else {
+		ostringstream message;
+
+		message << "FIND NAME " << name << " ->" << matches << "match(es)\n" << result.str();
+		log(message.str());
+	}
+
+	delete[] Products;
 }
+
 
 void Supermarket::sortReport(SortKey key, SortOrder order)
 {
-	// TODO
+	
 }
 
 // ================= transactions =================
