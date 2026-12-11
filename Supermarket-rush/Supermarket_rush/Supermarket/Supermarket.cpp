@@ -284,7 +284,7 @@ void Supermarket::findProductByName(const string& name)
 
 void Supermarket::sortReport(SortKey key, SortOrder order)
 {
-	// TODO
+	
 }
 
 // ================= transactions =================

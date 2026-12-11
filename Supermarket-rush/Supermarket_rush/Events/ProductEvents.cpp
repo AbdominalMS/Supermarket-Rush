@@ -10,7 +10,7 @@ AddProductEvent::AddProductEvent(int timestamp, Product* product)
 
 void AddProductEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->addProduct(product);
+	pSM->addProduct(product);
 }
 
 RemoveProductEvent::RemoveProductEvent(int timestamp, int productId)
@@ -18,7 +18,7 @@ RemoveProductEvent::RemoveProductEvent(int timestamp, int productId)
 
 void RemoveProductEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->removeProduct(productId);
+	pSM->removeProduct(productId);
 }
 
 UpdateProductEvent::UpdateProductEvent(int timestamp, int productId, int newPrice, int newStock)
@@ -26,7 +26,7 @@ UpdateProductEvent::UpdateProductEvent(int timestamp, int productId, int newPric
 
 void UpdateProductEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->updateProduct(productId, newPrice, newStock);
+	pSM->updateProduct(productId, newPrice, newStock);
 }
 
 RestockEvent::RestockEvent(int timestamp, int productId, int quantity)
@@ -34,7 +34,7 @@ RestockEvent::RestockEvent(int timestamp, int productId, int quantity)
 
 void RestockEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->restockProduct(productId, quantity);
+	pSM->restockProduct(productId, quantity);
 }
 
 FindByIdEvent::FindByIdEvent(int timestamp, int productId)
@@ -42,7 +42,7 @@ FindByIdEvent::FindByIdEvent(int timestamp, int productId)
 
 void FindByIdEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->findProductById(productId);
+	pSM->findProductById(productId);
 }
 
 FindByNameEvent::FindByNameEvent(int timestamp, const string& name)
@@ -50,7 +50,7 @@ FindByNameEvent::FindByNameEvent(int timestamp, const string& name)
 
 void FindByNameEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->findProductByName(name);
+	pSM->findProductByName(name);
 }
 
 SortReportEvent::SortReportEvent(int timestamp, SortKey key, SortOrder order)
@@ -58,5 +58,5 @@ SortReportEvent::SortReportEvent(int timestamp, SortKey key, SortOrder order)
 
 void SortReportEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->sortReport(key, order);
+	pSM->sortReport(key, order);
 }
