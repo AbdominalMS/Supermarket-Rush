@@ -2,7 +2,11 @@
 #include "../Supermarket/Supermarket.h"
 
 AddProductEvent::AddProductEvent(int timestamp, Product* product)
-	: Event(timestamp), product(product) {}
+	: Event(timestamp), product(product) {
+	
+
+
+}
 
 void AddProductEvent::execute(Supermarket* pSM)
 {
