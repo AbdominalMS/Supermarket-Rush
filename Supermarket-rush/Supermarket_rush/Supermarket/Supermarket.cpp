@@ -11,6 +11,79 @@
 #include "../Events/Event.h"
 #include "../DataStructures/Sorting.h"
 
+namespace
+{
+	bool doneCustomerBefore(Customer* const& a, Customer* const& b)
+	{
+		if (a->getFinishTime() != b->getFinishTime())
+			return a->getFinishTime() < b->getFinishTime();
+		if (a->getAcceptedItems() != b->getAcceptedItems())
+			return a->getAcceptedItems() < b->getAcceptedItems();
+		return a->getId() < b->getId();
+	}
+
+	void insertDoneCustomerSorted(LinkedQueue<Customer*>& doneCustomers, Customer* c)
+	{
+		if (c == nullptr)
+			return;
+
+		int n = doneCustomers.getCount();
+		bool inserted = false;
+		for (int i = 0; i < n; ++i)
+		{
+			Customer* existing = nullptr;
+			doneCustomers.dequeue(existing);
+			if (!inserted && existing != nullptr && doneCustomerBefore(c, existing))
+			{
+				doneCustomers.enqueue(c);
+				inserted = true;
+			}
+			if (existing != nullptr)
+				doneCustomers.enqueue(existing);
+		}
+		if (!inserted)
+			doneCustomers.enqueue(c);
+	}
+
+	Counter* findAvailableCounterForExpress(Counter* const* counters, int counterCount)
+	{
+		if (counters == nullptr)
+			return nullptr;
+
+		Counter* best = nullptr;
+		for (int i = 0; i < counterCount; ++i)
+		{
+			Counter* ctr = counters[i];
+			if (ctr == nullptr || !ctr->isAvailable())
+				continue;
+
+			if (best == nullptr)
+			{
+				best = ctr;
+				continue;
+			}
+
+			bool ctrIsExpress = (ctr->getType() == CounterType::EXPRESS);
+			bool bestIsExpress = (best->getType() == CounterType::EXPRESS);
+			if (ctrIsExpress != bestIsExpress)
+			{
+				if (ctrIsExpress)
+					best = ctr;
+			}
+			else if (ctr->getLoad() != best->getLoad())
+			{
+				if (ctr->getLoad() < best->getLoad())
+					best = ctr;
+			}
+			else if (ctr->getId() < best->getId())
+			{
+				best = ctr;
+			}
+		}
+		return best;
+	}
+}
+
 Supermarket::Supermarket()
 {
 
@@ -31,8 +104,15 @@ bool Supermarket::loadInput(const string& fileName)
 
 void Supermarket::simulate()
 {
-	// TODO: loop over time steps until isFinished():
-	//   finishServices(); endBreaksAndOpenCounters(); executeEvents(); autoEscalate(); assignCounters(); currentTime++;
+	while (!isFinished())
+	{
+		finishServices();
+		endBreaksAndOpenCounters();
+		executeEvents();
+		autoEscalate();
+		assignCounters();
+		currentTime++;
+	}
 }
 
 bool Supermarket::writeOutput(const string& fileName)
@@ -77,47 +157,283 @@ void Supermarket::addEvent(Event* e)
 
 void Supermarket::finishServices()
 {
-	// TODO
+	if (counters == nullptr)
+		return;
+
+	for (int i = 0; i < counterCount; ++i)
+	{
+		Counter* ctr = counters[i];
+		if (ctr == nullptr)
+			continue;
+
+		if (ctr->getStatus() == CounterStatus::BUSY && ctr->getBusyUntil() <= currentTime)
+		{
+			int finishTime = ctr->getBusyUntil();
+			Customer* c = ctr->finishService();
+			if (c != nullptr)
+			{
+				c->setStatus(CustomerStatus::DONE);
+				Transaction* tx = new Transaction(nextTransactionNumber++, c, ctr->getId(), finishTime, c->getBillTotal());
+				history.push(tx);
+
+				stats.served++;
+				stats.transactionsCreated++;
+				stats.totalWaitTime += c->getWaitingTime();
+				stats.totalServiceTime += c->getServiceTime();
+				stats.revenue += c->getBillTotal();
+
+				insertDoneCustomerSorted(doneCustomers, c);
+			}
+
+			if (ctr->needsBreak())
+				ctr->startBreak(currentTime);
+		}
+	}
 }
 
 void Supermarket::endBreaksAndOpenCounters()
 {
-	// TODO
+	if (counters == nullptr)
+		return;
+
+	for (int i = 0; i < counterCount; ++i)
+	{
+		Counter* ctr = counters[i];
+		if (ctr == nullptr)
+			continue;
+
+		if (ctr->getStatus() == CounterStatus::NOT_OPEN && ctr->getOpenTime() <= currentTime)
+			ctr->open();
+		else if (ctr->getStatus() == CounterStatus::ON_BREAK && ctr->getBreakEndTime() <= currentTime)
+			ctr->endBreak();
+	}
 }
 
 void Supermarket::executeEvents()
 {
-	// TODO
+	Event* ev = nullptr;
+	while (events.peek(ev))
+	{
+		if (ev == nullptr)
+		{
+			events.dequeue(ev);
+			continue;
+		}
+		if (ev->getTimestamp() > currentTime)
+			break;
+
+		events.dequeue(ev);
+		ev->execute(this);
+		delete ev;
+	}
 }
 
 void Supermarket::autoEscalate()
 {
-	// TODO
+	if (counters == nullptr)
+		return;
+
+	for (int i = 0; i < counterCount; ++i)
+	{
+		Counter* ctr = counters[i];
+		if (ctr == nullptr)
+			continue;
+
+		LinkedQueue<Customer*>& q = ctr->getQueue();
+		int qCount = q.getCount();
+		for (int j = 0; j < qCount; ++j)
+		{
+			Customer* c = nullptr;
+			q.dequeue(c);
+			if (c == nullptr)
+				continue;
+
+			bool shouldEscalate = (c->getType() == CustomerType::REGULAR)
+				&& !c->isEscalated()
+				&& (c->getStatus() == CustomerStatus::WAITING)
+				&& (currentTime - c->getJoinQueueTime() > autoEscalationLimit);
+
+			if (shouldEscalate)
+			{
+				c->escalate(true);
+				stats.autoEscalated++;
+				expressQueue.enqueue(c, computePriority(c));
+			}
+			else
+			{
+				q.enqueue(c);
+			}
+		}
+	}
 }
 
 void Supermarket::assignCounters()
 {
-	// TODO
+	if (counters == nullptr)
+		return;
+
+	// Express queue has priority over Regular counter queues.
+	while (!expressQueue.isEmpty())
+	{
+		Counter* target = findAvailableCounterForExpress(counters, counterCount);
+		if (target == nullptr)
+			break;
+
+		Customer* c = nullptr;
+		int pri = 0;
+		expressQueue.dequeue(c, pri);
+		if (c == nullptr || c->getStatus() != CustomerStatus::WAITING)
+			continue;
+
+		startService(c, target);
+	}
+
+	// Regular customers wait in their assigned counter's FIFO queue.
+	for (int i = 0; i < counterCount; ++i)
+	{
+		Counter* ctr = counters[i];
+		if (ctr == nullptr)
+			continue;
+
+		while (ctr->isAvailable() && !ctr->getQueue().isEmpty())
+		{
+			Customer* c = nullptr;
+			ctr->getQueue().dequeue(c);
+			if (c == nullptr || c->getStatus() != CustomerStatus::WAITING)
+				continue;
+
+			startService(c, ctr);
+		}
+	}
 }
 
 // ================= helpers =================
 
 bool Supermarket::isFinished() const
 {
-	// TODO
+	if (!events.isEmpty() || !expressQueue.isEmpty())
+		return false;
+
+	if (counters != nullptr)
+	{
+		for (int i = 0; i < counterCount; ++i)
+		{
+			Counter* ctr = counters[i];
+			if (ctr == nullptr)
+				continue;
+
+			CounterStatus st = ctr->getStatus();
+			if (st == CounterStatus::BUSY)
+				return false;
+
+			// getLoad() adds 1 when ON_BREAK; subtract it to check whether the FIFO queue has customers.
+			int waitingCount = ctr->getLoad() - (st == CounterStatus::ON_BREAK ? 1 : 0);
+			if (waitingCount > 0)
+				return false;
+		}
+	}
+
 	return true;
 }
 
 Counter* Supermarket::chooseQueueFor(Customer* c) const
 {
-	// TODO
-	return nullptr;
+	(void)c;
+	if (counters == nullptr || counterCount <= 0)
+		return nullptr;
+
+	Counter* best = nullptr;
+	for (int i = 0; i < counterCount; ++i)
+	{
+		Counter* ctr = counters[i];
+		if (ctr == nullptr || ctr->getStatus() == CounterStatus::NOT_OPEN)
+			continue;
+
+		if (best == nullptr)
+		{
+			best = ctr;
+			continue;
+		}
+
+		int ctrLoad = ctr->getLoad();
+		int bestLoad = best->getLoad();
+		if (ctrLoad != bestLoad)
+		{
+			if (ctrLoad < bestLoad)
+				best = ctr;
+		}
+		else if (ctr->getType() != best->getType())
+		{
+			if (ctr->getType() == CounterType::STANDARD)
+				best = ctr;
+		}
+		else if (ctr->getId() < best->getId())
+		{
+			best = ctr;
+		}
+	}
+	return best;
 }
 
 bool Supermarket::startService(Customer* c, Counter* counter)
 {
-	// TODO
-	return false;
+	if (c == nullptr || counter == nullptr)
+		return false;
+
+	CartLine* cart = c->getCart();
+	int cartSize = c->getCartSize();
+	int totalAcceptedItems = 0;
+	int billTotal = 0;
+	long long rejected = 0;
+
+	for (int i = 0; i < cartSize; ++i)
+	{
+		CartLine& line = cart[i];
+		if (line.requestedQty <= 0)
+		{
+			line.acceptedQty = 0;
+			line.unitPrice = 0;
+			continue;
+		}
+
+		Product* prod = nullptr;
+		if (catalogue.find(line.productId, prod) && prod != nullptr)
+		{
+			int accepted = prod->takeStock(line.requestedQty);
+			line.acceptedQty = accepted;
+			line.unitPrice = prod->getUnitPrice();
+			totalAcceptedItems += accepted;
+			billTotal += accepted * line.unitPrice;
+			if (line.requestedQty > accepted)
+				rejected += (line.requestedQty - accepted);
+		}
+		else
+		{
+			line.acceptedQty = 0;
+			line.unitPrice = 0;
+			rejected += line.requestedQty;
+		}
+	}
+
+	stats.rejectedUnits += rejected;
+
+	if (totalAcceptedItems == 0)
+	{
+		c->setServiceInfo(-1, currentTime, 0, 0, 0);
+		c->setStatus(CustomerStatus::UNSERVED);
+		stats.unserved++;
+		insertDoneCustomerSorted(doneCustomers, c);
+		return false;
+	}
+
+	int perItem = (counter->getType() == CounterType::EXPRESS) ? expressPerItem : standardPerItem;
+	int serviceTime = totalAcceptedItems * perItem + payDuration + bagDuration;
+	int finishTime = currentTime + serviceTime;
+
+	c->setServiceInfo(counter->getId(), currentTime, serviceTime, totalAcceptedItems, billTotal);
+	c->setStatus(CustomerStatus::IN_SERVICE);
+	counter->startService(c, finishTime);
+	return true;
 }
 
 int Supermarket::computePriority(Customer* c) const
