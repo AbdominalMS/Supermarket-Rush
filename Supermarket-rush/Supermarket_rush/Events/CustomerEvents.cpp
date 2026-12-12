@@ -6,9 +6,10 @@ CheckInEvent::CheckInEvent(int timestamp, Customer* customer)
 {
 }
 
+// C event: the customer arrives. The supermarket puts it in a queue.
 void CheckInEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->checkIn(customer);
+	pSM->checkIn(customer);
 }
 
 LeaveEvent::LeaveEvent(int timestamp, int customerId)
@@ -16,9 +17,10 @@ LeaveEvent::LeaveEvent(int timestamp, int customerId)
 {
 }
 
+// L event: the customer leaves before being served.
 void LeaveEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->customerLeave(customerId);
+	pSM->customerLeave(customerId);
 }
 
 UrgentEvent::UrgentEvent(int timestamp, int customerId)
@@ -26,7 +28,8 @@ UrgentEvent::UrgentEvent(int timestamp, int customerId)
 {
 }
 
+// U event: manual escalation to the Express queue (false = not automatic).
 void UrgentEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->escalateCustomer(customerId, false);
+	pSM->escalateCustomer(customerId, false);
 }
