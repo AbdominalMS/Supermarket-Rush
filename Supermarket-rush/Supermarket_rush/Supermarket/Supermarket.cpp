@@ -559,7 +559,7 @@ void Supermarket::findProductById(int productId)
 	message << "Find ID " << productId << " -> " << p->getName() << " " << p->getCategory() << "  " << "price = " << p->getUnitPrice() << " " << "Stock = " << p->getStock();
 	log(message.str());
 }
-// No function to get Name in Hash Tables
+// The tree is keyed by ID, not by name
 // pros should iterate through all products
 void Supermarket::findProductByName(const string& name)
 {
@@ -617,5 +617,5 @@ Counter* Supermarket::getCounter(int index) const { return counters[index]; }
 LinkedQueue<Customer*>& Supermarket::getDoneCustomers() { return doneCustomers; }
 LinkedQueue<string>& Supermarket::getOperationsLog() { return operationsLog; }
 LinkedQueue<string>& Supermarket::getSortReports() { return sortReports; }
-HashTable<Product*>& Supermarket::getCatalogue() { return catalogue; }
+BSTree<Product*>& Supermarket::getCatalogue() { return catalogue; }
 const Statistics& Supermarket::getStatistics() const { return stats; }
