@@ -148,9 +148,13 @@ bool Supermarket::addInitialProduct(Product* p)
 	return catalogue.insert(p->getId(), p);
 }
 
+// Called by the loader for every event line. The file is already sorted by time,
+// so adding at the back keeps the queue in time order.
 void Supermarket::addEvent(Event* e)
 {
-	// TODO
+	if (e == nullptr)
+		return;
+	events.enqueue(e);
 }
 
 // ================= time step =================
@@ -206,6 +210,19 @@ void Supermarket::endBreaksAndOpenCounters()
 			ctr->open();
 		else if (ctr->getStatus() == CounterStatus::ON_BREAK && ctr->getBreakEndTime() <= currentTime)
 			ctr->endBreak();
+	}
+
+	// Regular customers who checked in while no counter was open join a queue now (in arrival order).
+	// Their join time is NOT reset: their waiting time keeps counting from check-in.
+	Customer* c = nullptr;
+	while (waitingForCounter.peek(c))
+	{
+		Counter* ctr = chooseQueueFor(c);
+		if (ctr == nullptr)
+			break;                                   // still no open counter
+
+		waitingForCounter.dequeue(c);
+		ctr->getQueue().enqueue(c);
 	}
 }
 
@@ -311,7 +328,7 @@ void Supermarket::assignCounters()
 
 bool Supermarket::isFinished() const
 {
-	if (!events.isEmpty() || !expressQueue.isEmpty())
+	if (!events.isEmpty() || !expressQueue.isEmpty() || !waitingForCounter.isEmpty())
 		return false;
 
 	if (counters != nullptr)
@@ -436,10 +453,34 @@ bool Supermarket::startService(Customer* c, Counter* counter)
 	return true;
 }
 
+// Express priority: PriQueue serves the BIGGEST number first.
+// Earlier check-in and fewer items must give a bigger number, so we return minus a "score".
+// Check-in time weighs twice as much as the items: a customer with a big cart is passed by
+// small carts for a while, but every newcomer has a bigger check-in time, so after enough
+// time all newcomers rank below it and it gets served (no starvation).
+// An escalated customer keeps its original check-in time and number of items.
 int Supermarket::computePriority(Customer* c) const
 {
-	// TODO
-	return 0;
+	const int TIME_WEIGHT = 2;
+	const int ITEMS_WEIGHT = 1;
+
+	int score = TIME_WEIGHT * c->getCheckInTime() + ITEMS_WEIGHT * c->getRequestedItems();
+	return -score;
+}
+
+// Removes a Regular customer from the "waiting for a counter" list or from its counter's queue.
+// Returns true if it was found in one of them.
+bool Supermarket::removeFromRegularQueues(Customer* c)
+{
+	if (waitingForCounter.remove(c))
+		return true;
+
+	for (int i = 0; i < counterCount; i++)
+	{
+		if (counters[i] != nullptr && counters[i]->getQueue().remove(c))
+			return true;
+	}
+	return false;
 }
 
 void Supermarket::log(const string& line)
@@ -449,19 +490,79 @@ void Supermarket::log(const string& line)
 
 // ================= customer operations =================
 
+// C event: a customer arrives.
 void Supermarket::checkIn(Customer* c)
 {
-	// TODO
+	if (c == nullptr)
+		return;
+
+	// Remember the customer so L and U events can find it by ID
+	customers.insert(c->getId(), c);
+
+	stats.totalCustomers++;
+	if (c->getType() == CustomerType::EXPRESS)
+		stats.expressCustomers++;
+	else
+		stats.regularCustomers++;
+
+	// Express customers go to the store-wide priority queue
+	if (c->getType() == CustomerType::EXPRESS)
+	{
+		expressQueue.enqueue(c, computePriority(c));
+		return;
+	}
+
+	// Regular customers join the queue of the least loaded open counter
+	Counter* ctr = chooseQueueFor(c);
+	if (ctr == nullptr)
+	{
+		// Design decision: no counter is open yet, so the customer waits until one opens.
+		// This time counts in its waiting time (WT starts at check-in).
+		waitingForCounter.enqueue(c);
+		return;
+	}
+
+	ctr->getQueue().enqueue(c);
+	c->setJoinQueueTime(currentTime);
 }
 
+// L event: a customer leaves before being served.
 void Supermarket::customerLeave(int customerId)
 {
-	// TODO
+	Customer* c = nullptr;
+	if (!customers.find(customerId, c))
+		return;                                      // unknown ID: ignore
+
+	if (c->getStatus() != CustomerStatus::WAITING)
+		return;                                      // already in service or done: ignore
+
+	// Take it out of the queue it is waiting in
+	if (!expressQueue.remove(c))
+		removeFromRegularQueues(c);
+
+	c->setStatus(CustomerStatus::LEFT);
+	stats.left++;
 }
 
+// U event (automatic = false) or auto escalation (automatic = true):
+// a waiting Regular customer moves to the Express priority queue.
 void Supermarket::escalateCustomer(int customerId, bool automatic)
 {
-	// TODO
+	Customer* c = nullptr;
+	if (!customers.find(customerId, c))
+		return;                                      // unknown ID: ignore
+
+	if (c->getStatus() != CustomerStatus::WAITING)
+		return;                                      // already in service or done: ignore
+	if (c->getType() == CustomerType::EXPRESS || c->isEscalated())
+		return;                                      // already Express: ignore
+
+	removeFromRegularQueues(c);
+	c->escalate(automatic);
+	if (automatic)
+		stats.autoEscalated++;
+
+	expressQueue.enqueue(c, computePriority(c));
 }
 
 // ================= product operations =================

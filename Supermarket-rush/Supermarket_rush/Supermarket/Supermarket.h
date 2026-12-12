@@ -33,6 +33,7 @@ private:
 	PriQueue<Customer*> expressQueue;      // store-wide Express priority queue
 	LinkedQueue<Customer*> doneCustomers;  // keep ordered by (FT, items, ID) for the output
 	LinkedStack<Transaction*> history;     // Undo pops the latest transaction
+	LinkedQueue<Customer*> waitingForCounter; // Regular customers who checked in while NO counter was open yet
 
 	// ---- output buffers (written after the customer lines) ----
 	LinkedQueue<string> operationsLog;
@@ -54,6 +55,7 @@ private:
 	Counter* chooseQueueFor(Customer* c) const;     // smallest load, Standard before Express, then lower number
 	bool startService(Customer* c, Counter* counter); // deduct stock, compute ST & bill; false if nothing accepted
 	int computePriority(Customer* c) const;         // Express priority equation (document your weights!)
+	bool removeFromRegularQueues(Customer* c);      // takes a waiting Regular customer out of whatever queue holds it
 	void log(const string& line);
 
 public:
