@@ -5,5 +5,8 @@ UndoEvent::UndoEvent(int timestamp) : Event(timestamp) {}
 
 void UndoEvent::execute(Supermarket* pSM)
 {
-	// TODO: pSM->undoLastTransaction();
+	if (pSM == nullptr)
+		return;
+
+	pSM->undoLastTransaction();
 }

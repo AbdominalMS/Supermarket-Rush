@@ -708,7 +708,46 @@ void Supermarket::sortReport(SortKey key, SortOrder order)
 
 void Supermarket::undoLastTransaction()
 {
-	// TODO
+	if (history.isEmpty())
+	{
+		log("t=" + to_string(currentTime) + " UNDO ignored: no transactions in history");
+		return;
+	}
+
+	Transaction* tx = nullptr;
+	history.pop(tx);
+	if (tx == nullptr)
+		return;
+
+	Customer* customer = tx->getCustomer();
+	if (customer != nullptr)
+	{
+		CartLine* cart = customer->getCart();
+		int cartSize = customer->getCartSize();
+
+		for (int i = 0; i < cartSize; i++)
+		{
+			if (cart[i].acceptedQty > 0)
+			{
+				Product* product = nullptr;
+				if (catalogue.search(cart[i].productId, product) && product != nullptr)
+				{
+					product->addStock(cart[i].acceptedQty);
+				}
+			}
+		}
+
+		customer->setStatus(CustomerStatus::UNDONE);
+	}
+
+	stats.transactionsUndone++;
+	stats.revenue -= tx->getBillTotal();
+
+	int customerId = (customer != nullptr) ? customer->getId() : -1;
+	log("t=" + to_string(currentTime) + " UNDO Transaction #" + to_string(tx->getNumber())
+		+ " Customer " + to_string(customerId) + " Refund " + to_string(tx->getBillTotal()));
+
+	delete tx;
 }
 
 // ================= getters =================
