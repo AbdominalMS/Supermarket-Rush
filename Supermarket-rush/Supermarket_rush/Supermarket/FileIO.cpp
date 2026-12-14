@@ -259,7 +259,7 @@ bool FileIO::writeOutput(const string& fileName, Supermarket& sm)
 		: 0.0;
 
 	int zeroStockProducts = 0;
-	HashTable<Product*>& catalogue = sm.getCatalogue();
+	BSTree<Product*>& catalogue = sm.getCatalogue();
 	int productCount = catalogue.getCount();
 	if (productCount > 0)
 	{

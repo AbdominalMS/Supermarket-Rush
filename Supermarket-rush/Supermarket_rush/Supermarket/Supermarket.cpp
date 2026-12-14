@@ -13,6 +13,49 @@
 
 namespace
 {
+	bool priceAscending(
+		Product* const& a,
+		Product* const& b)
+	{
+		if (a->getUnitPrice() != b->getUnitPrice())
+			return a->getUnitPrice() < b->getUnitPrice();
+
+		return a->getId() < b->getId();
+	}
+
+	bool priceDescending(
+		Product* const& a,
+		Product* const& b)
+	{
+		if (a->getUnitPrice() != b->getUnitPrice())
+			return a->getUnitPrice() > b->getUnitPrice();
+
+		return a->getId() < b->getId();
+	}
+
+	bool stockAscending(
+		Product* const& a,
+		Product* const& b)
+	{
+		if (a->getStock() != b->getStock())
+			return a->getStock() < b->getStock();
+
+		return a->getId() < b->getId();
+	}
+
+	bool stockDescending(
+		Product* const& a,
+		Product* const& b)
+	{
+		if (a->getStock() != b->getStock())
+			return a->getStock() > b->getStock();
+
+		return a->getId() < b->getId();
+	}
+}
+
+namespace
+{
 	bool doneCustomerBefore(Customer* const& a, Customer* const& b)
 	{
 		if (a->getFinishTime() != b->getFinishTime())
@@ -699,10 +742,78 @@ void Supermarket::findProductByName(const string& name)
 }
 
 
-void Supermarket::sortReport(SortKey key, SortOrder order)
+
+void Supermarket::sortReport(
+	SortKey key,
+	SortOrder order)
 {
+	int n = catalogue.getCount();
+
+	Product** products =
+		(n > 0) ? new Product * [n] : nullptr;
+
+	// Copy pointers from the catalogue
+	catalogue.toArray(products);
+
+	// Select comparator
+	bool (*comparator)(
+		Product* const&,
+		Product* const&
+		);
+
+	if (key == SortKey::PRICE)
+	{
+		comparator = (order == SortOrder::ASCENDING)
+			? priceAscending
+			: priceDescending;
+	}
+	else
+	{
+		comparator = (order == SortOrder::ASCENDING)
+			? stockAscending
+			: stockDescending;
+	}
+
+	sortArray<Product*>(products, n, comparator);
+
 	
+	ostringstream report;
+
+	report << "--- Sort Report (t=" << currentTime << "): ";
+
+	report << (key == SortKey::PRICE ? "price" : "stock");
+
+	report << (order == SortOrder::ASCENDING
+		? ", ascending ---\n"
+		: ", descending ---\n");
+
+	for (int i = 0; i < n; i++)
+	{
+		Product* p = products[i];
+
+		report << p->getId() << " "
+			<< p->getName() << " "
+			<< p->getUnitPrice() << " "
+			<< p->getStock() << "\n";
+	}
+
+	
+	sortReports.enqueue(report.str());
+
+	
+	string keyName =
+		(key == SortKey::PRICE) ? "price" : "stock";
+
+	string orderName =
+		(order == SortOrder::ASCENDING)
+		? "ascending" : "descending";
+
+	log("SORT " + keyName + " " + orderName + " -> OK");
+
+	
+	delete[] products;
 }
+
 
 // ================= transactions =================
 
