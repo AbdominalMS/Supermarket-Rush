@@ -1,5 +1,6 @@
 #include "FileIO.h"
 #include <fstream>
+#include <iomanip>
 #include "Supermarket.h"
 #include "../Models/Product.h"
 #include "../Models/Customer.h"
@@ -164,16 +165,133 @@ bool FileIO::loadInput(const string& fileName, Supermarket& sm)
 }
 
 
+static const char* customerStatusToString(CustomerStatus status)
+{
+	switch (status)
+	{
+	case CustomerStatus::WAITING:    return "WAITING";
+	case CustomerStatus::IN_SERVICE: return "IN_SERVICE";
+	case CustomerStatus::DONE:       return "DONE";
+	case CustomerStatus::LEFT:       return "LEFT";
+	case CustomerStatus::UNSERVED:   return "UNSERVED";
+	case CustomerStatus::UNDONE:     return "UNDONE";
+	default:                         return "UNKNOWN";
+	}
+}
+
+template <typename T, typename Fn>
+static void forEachInQueue(LinkedQueue<T>& q, Fn visit)
+{
+	int n = q.getCount();
+	for (int i = 0; i < n; i++)
+	{
+		T item{};
+		if (q.dequeue(item))
+		{
+			visit(item);
+			q.enqueue(item);
+		}
+	}
+}
+
 bool FileIO::writeOutput(const string& fileName, Supermarket& sm)
 {
 	ofstream out(fileName);
 	if (!out)
 		return false;
 
-	// TODO:
-	// 1. "FT ID CT WT ST ITEMS TOTAL STATUS" + one line per done customer
-	// 2. "--- Operations Log ---"
-	// 3. sort reports
-	// 4. "--- Statistics ---"
+	// 1. Customer summary lines
+	out << "FT ID CT WT ST ITEMS TOTAL STATUS\n";
+	forEachInQueue(sm.getDoneCustomers(), [&](Customer* c)
+	{
+		if (c == nullptr)
+			return;
+
+		out << c->getFinishTime() << ' '
+			<< c->getId() << ' '
+			<< c->getCheckInTime() << ' '
+			<< c->getWaitingTime() << ' '
+			<< c->getServiceTime() << ' '
+			<< c->getAcceptedItems() << ' '
+			<< c->getBillTotal() << ' '
+			<< customerStatusToString(c->getStatus()) << '\n';
+	});
+
+	// 2. Operations log
+	out << "--- Operations Log ---\n";
+	forEachInQueue(sm.getOperationsLog(), [&](const string& line)
+	{
+		out << line << '\n';
+	});
+
+	// 3. Sort reports
+	forEachInQueue(sm.getSortReports(), [&](const string& report)
+	{
+		out << report << '\n';
+	});
+
+	// 4. Statistics
+	const Statistics& stats = sm.getStatistics();
+
+	int totalCounters = sm.getCounterCount();
+	int expressCounters = 0;
+	int standardCounters = 0;
+	for (int i = 0; i < totalCounters; i++)
+	{
+		Counter* counter = sm.getCounter(i);
+		if (counter == nullptr)
+			continue;
+
+		if (counter->getType() == CounterType::EXPRESS)
+			expressCounters++;
+		else
+			standardCounters++;
+	}
+
+	double avgWait = (stats.served > 0)
+		? static_cast<double>(stats.totalWaitTime) / stats.served
+		: 0.0;
+	double avgService = (stats.served > 0)
+		? static_cast<double>(stats.totalServiceTime) / stats.served
+		: 0.0;
+	double autoEscalatedPct = (stats.totalCustomers > 0)
+		? (static_cast<double>(stats.autoEscalated) * 100.0) / stats.totalCustomers
+		: 0.0;
+
+	int zeroStockProducts = 0;
+	HashTable<Product*>& catalogue = sm.getCatalogue();
+	int productCount = catalogue.getCount();
+	if (productCount > 0)
+	{
+		Product** products = new Product*[productCount];
+		catalogue.toArray(products);
+		for (int i = 0; i < productCount; i++)
+		{
+			if (products[i] != nullptr && products[i]->getStock() == 0)
+				zeroStockProducts++;
+		}
+		delete[] products;
+	}
+
+	out << "--- Statistics ---\n";
+	out << fixed << setprecision(2);
+	out << "Total Customers: " << stats.totalCustomers
+		<< " (Regular: " << stats.regularCustomers
+		<< ", Express: " << stats.expressCustomers << ")\n";
+	out << "Customers Served: " << stats.served
+		<< ", Unserved: " << stats.unserved
+		<< ", Left: " << stats.left << '\n';
+	out << "Counters: " << totalCounters
+		<< " (Express: " << expressCounters
+		<< ", Standard: " << standardCounters << ")\n";
+	out << "Average Waiting Time: " << avgWait
+		<< ", Average Service Time: " << avgService << '\n';
+	out << "Auto-Escalated Customers: " << autoEscalatedPct << "%\n";
+	out << "Transactions Created: " << stats.transactionsCreated
+		<< ", Undone: " << stats.transactionsUndone
+		<< ", Remaining Revenue: " << stats.revenue << '\n';
+	out << "Rejected Units: " << stats.rejectedUnits
+		<< ", Products with Zero Stock: " << zeroStockProducts << '\n';
+
 	return true;
 }

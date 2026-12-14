@@ -195,14 +195,17 @@ void Supermarket::undoLastTransaction()
 		CartLine* cart = customer->getCart();
 		int cartSize = customer->getCartSize();
 
-		for (int i = 0; i < cartSize; i++)
+		if (cart != nullptr)
 		{
-			if (cart[i].acceptedQty > 0)
+			for (int i = 0; i < cartSize; i++)
 			{
-				Product* product = nullptr;
-				if (catalogue.search(cart[i].productId, product) && product != nullptr)
+				if (cart[i].acceptedQty > 0)
 				{
-					product->addStock(cart[i].acceptedQty);
+					Product* product = nullptr;
+					if (catalogue.find(cart[i].productId, product) && product != nullptr)
+					{
+						product->addStock(cart[i].acceptedQty);
+					}
 				}
 			}
 		}
