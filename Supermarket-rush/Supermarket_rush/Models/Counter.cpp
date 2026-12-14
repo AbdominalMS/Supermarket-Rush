@@ -19,44 +19,68 @@ LinkedQueue<Customer*>& Counter::getQueue() { return queue; }
 
 bool Counter::isAvailable() const
 {
-	// TODO
-	return false;
+	return status == CounterStatus::FREE;
 }
 
 int Counter::getLoad() const
 {
-	// TODO
-	return 0;
+	int load = queue.getCount();
+	if (status == CounterStatus::BUSY || status == CounterStatus::ON_BREAK)
+		load++;
+	return load;
 }
 
 void Counter::open()
 {
-	// TODO
+	if (status == CounterStatus::NOT_OPEN)
+		status = CounterStatus::FREE;
 }
 
 void Counter::startService(Customer* c, int finishTime)
 {
-	// TODO
+	if (c == nullptr)
+		return;
+
+	currentCustomer = c;
+	busyUntil = finishTime;
+	status = CounterStatus::BUSY;
 }
 
 Customer* Counter::finishService()
 {
-	// TODO
-	return nullptr;
+	Customer* finished = currentCustomer;
+	currentCustomer = nullptr;
+	busyUntil = 0;
+
+	if (finished != nullptr)
+	{
+		servedSinceBreak++;
+		totalServed++;
+	}
+
+	if (status == CounterStatus::BUSY)
+		status = CounterStatus::FREE;
+
+	return finished;
 }
 
 bool Counter::needsBreak() const
 {
-	// TODO
-	return false;
+	return breakAfter > 0 && breakDuration > 0 && servedSinceBreak >= breakAfter;
 }
 
 void Counter::startBreak(int currentTime)
 {
-	// TODO
+	status = CounterStatus::ON_BREAK;
+	breakEndTime = currentTime + breakDuration;
+	servedSinceBreak = 0;
 }
 
 void Counter::endBreak()
 {
-	// TODO
+	if (status == CounterStatus::ON_BREAK)
+	{
+		status = CounterStatus::FREE;
+		breakEndTime = 0;
+	}
 }

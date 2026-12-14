@@ -5,12 +5,17 @@ Customer::Customer(int id, CustomerType type, int checkInTime, CartLine* cart, i
 	  checkInTime(checkInTime), joinQueueTime(checkInTime), waitingTime(0), serviceTime(0), finishTime(0),
 	  cart(cart), cartSize(cartSize), requestedItems(0), acceptedItems(0), billTotal(0), counterId(-1)
 {
-	// TODO: compute requestedItems from the cart
+	// Number of Items = the sum of all requested quantities in the cart
+	for (int i = 0; i < cartSize; i++)
+	{
+		requestedItems = requestedItems + cart[i].requestedQty;
+	}
 }
 
 Customer::~Customer()
 {
-	// TODO: free the cart array
+	// The cart array was created with new[] by the loader and given to this customer
+	delete[] cart;
 }
 
 int Customer::getId() const { return id; }
@@ -33,12 +38,22 @@ int Customer::getCounterId() const { return counterId; }
 void Customer::setStatus(CustomerStatus s) { status = s; }
 void Customer::setJoinQueueTime(int t) { joinQueueTime = t; }
 
+// Only marks the customer. Moving it to the Express queue is done by the Supermarket.
+// The type is NOT changed: the statistics count customer types as they checked in.
 void Customer::escalate(bool automatic)
 {
-	// TODO
+	escalated = true;
+	autoEscalated = automatic;
 }
 
+// Called by Supermarket::startService when a counter is assigned (startTime = current time step).
 void Customer::setServiceInfo(int counterId, int startTime, int serviceTime, int acceptedItems, int billTotal)
 {
-	// TODO: set WT, ST, FT, ITEMS, TOTAL, counterId
+	this->counterId = counterId;
+	this->serviceTime = serviceTime;          // ST
+	this->acceptedItems = acceptedItems;      // ITEMS
+	this->billTotal = billTotal;              // TOTAL
+
+	waitingTime = startTime - checkInTime;    // WT
+	finishTime = startTime + serviceTime;     // FT = CT + WT + ST
 }
