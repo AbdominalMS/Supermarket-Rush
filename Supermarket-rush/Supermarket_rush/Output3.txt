@@ -1,0 +1,40 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+10 11 1 0 9 5 216 UNDONE
+13 12 2 1 10 2 120 UNDONE
+19 15 3 3 13 3 168 OK
+21 13 2 8 11 7 177 OK
+23 10 1 0 22 6 270 OK
+29 16 4 15 10 2 70 OK
+31 18 8 15 8 4 171 OK
+36 19 11 12 13 3 79 OK
+38 14 3 10 25 7 150 OK
+--- Operations Log ---
+[t=6] RESTOCK 201 +10 -> OK (stock 10)
+[t=6] RESTOCK 205 +10 -> OK (stock 11)
+[t=10] SORT stock descending -> OK (see Sort Report)
+[t=14] UNDO T2 (customer 12) -> OK (refund 120)
+[t=16] UNDO T1 (customer 11) -> OK (refund 216)
+[t=18] SORT stock ascending -> OK (see Sort Report)
+--- Sort Report (t=10): stock, descending ---
+204 Flour 18 14
+205 Pasta 22 11
+201 Coffee 60 10
+202 Tea 35 10
+203 Sugar 20 7
+206 Oil 75 2
+--- Sort Report (t=18): stock, ascending ---
+206 Oil 75 4
+203 Sugar 20 5
+202 Tea 35 7
+205 Pasta 22 9
+204 Flour 18 10
+201 Coffee 60 12
+--- Statistics ---
+Customers: 10 [Express: 3, Regular: 7]
+Served: 9, Unserved: 0, Left: 1
+Counters: 4 [Express: 1, Standard: 3]
+Avg Wait = 7.11, Avg Service = 13.44
+Auto-escalated: 3 (42.9% of Regular)
+Transactions: 9, Undone: 2, Revenue: 1085
+Rejected units: 2
+Zero-stock products: none

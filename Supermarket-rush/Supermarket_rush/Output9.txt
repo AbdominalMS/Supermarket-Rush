@@ -1,0 +1,27 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+6 1 1 0 5 3 60 UNDONE
+9 2 1 0 8 3 45 UNDONE
+15 3 2 7 6 2 25 OK
+22 4 16 0 6 2 20 OK
+--- Operations Log ---
+[t=1] UNDO -> IGNORED (history is empty)
+[t=3] UNDO -> IGNORED (history is empty)
+[t=10] UNDO T2 (customer 2) -> OK (refund 45)
+[t=11] REMOVE 502 Towel -> OK
+[t=12] UNDO T1 (customer 1) -> OK (refund 60)
+[t=12] UNDO T1 -> discarded units of removed products: 1 x 502
+[t=13] UNDO -> IGNORED (history is empty)
+[t=14] UNDO -> IGNORED (history is empty)
+[t=20] SORT stock ascending -> OK (see Sort Report)
+--- Sort Report (t=20): stock, ascending ---
+503 Brush 15 9
+501 Soap 10 17
+--- Statistics ---
+Customers: 4 [Express: 1, Regular: 3]
+Served: 4, Unserved: 0, Left: 0
+Counters: 2 [Express: 1, Standard: 1]
+Avg Wait = 1.75, Avg Service = 6.25
+Auto-escalated: 0 (0.0% of Regular)
+Transactions: 4, Undone: 2, Revenue: 45
+Rejected units: 0
+Zero-stock products: none

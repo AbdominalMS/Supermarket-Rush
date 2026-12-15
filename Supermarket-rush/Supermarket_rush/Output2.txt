@@ -1,0 +1,28 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+10 2 3 0 7 2 80 OK
+13 1 2 0 11 3 62 UNDONE
+21 3 9 1 11 6 95 OK
+--- Operations Log ---
+[t=4] ADD 105 Butter -> OK
+[t=5] FIND 105 -> Butter Dairy price=55 stock=10
+[t=6] FIND NAME Milk -> 101 Dairy price=25 stock=18
+[t=7] RESTOCK 101 +15 -> OK (stock 33)
+[t=8] UPDATE 102 price=14 stock=25 -> OK
+[t=13] SORT price ascending -> OK (see Sort Report)
+[t=14] REMOVE 104 Apple -> OK
+[t=15] UNDO T2 (customer 1) -> OK (refund 62)
+--- Sort Report (t=13): price, ascending ---
+104 Apple 8 45
+102 Bread 14 25
+101 Milk 25 33
+103 Eggs 40 13
+105 Butter 55 9
+--- Statistics ---
+Customers: 4 [Express: 1, Regular: 3]
+Served: 3, Unserved: 0, Left: 1
+Counters: 2 [Express: 1, Standard: 1]
+Avg Wait = 0.33, Avg Service = 9.67
+Auto-escalated: 0 (0.0% of Regular)
+Transactions: 3, Undone: 1, Revenue: 175
+Rejected units: 0
+Zero-stock products: none

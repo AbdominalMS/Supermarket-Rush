@@ -1,0 +1,24 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+5 4 1 0 4 2 4 OK
+8 6 2 3 3 1 2 OK
+8 5 1 0 7 5 10 OK
+11 7 2 6 3 1 2 OK
+14 9 4 7 3 1 2 OK
+17 10 5 9 3 1 2 OK
+21 11 6 12 3 1 2 OK
+26 12 6 15 5 3 6 OK
+27 3 1 0 26 8 16 OK
+30 8 3 5 22 20 40 OK
+33 13 7 23 3 1 2 OK
+37 2 1 25 11 9 18 OK
+56 1 1 26 29 9 18 OK
+--- Operations Log ---
+--- Statistics ---
+Customers: 13 [Express: 10, Regular: 3]
+Served: 13, Unserved: 0, Left: 0
+Counters: 3 [Express: 2, Standard: 1]
+Avg Wait = 10.08, Avg Service = 9.38
+Auto-escalated: 2 (66.7% of Regular)
+Transactions: 13, Undone: 0, Revenue: 124
+Rejected units: 0
+Zero-stock products: none

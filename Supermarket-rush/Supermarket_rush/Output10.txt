@@ -1,0 +1,81 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+22 1 4 0 18 8 61 OK
+--- Operations Log ---
+[t=1] FIND 603 -> Cherry Fruit price=25 stock=30
+[t=1] FIND 999 -> NOT FOUND
+[t=2] FIND NAME Kiwi -> 606 Fruit price=8 stock=30
+[t=2] FIND NAME Papaya -> NOT FOUND
+[t=3] SORT price ascending -> OK (see Sort Report)
+[t=3] SORT price descending -> OK (see Sort Report)
+[t=3] SORT stock ascending -> OK (see Sort Report)
+[t=3] SORT stock descending -> OK (see Sort Report)
+[t=6] FIND 608 -> Mango Fruit price=40 stock=0
+[t=7] ADD 609 Kiwi -> OK
+[t=8] FIND NAME Kiwi -> 606 Fruit price=8 stock=30, 609 Fruit price=9 stock=4
+[t=9] REMOVE 604 Date -> OK
+[t=9] FIND 604 -> NOT FOUND
+[t=20] SORT stock ascending -> OK (see Sort Report)
+[t=25] SORT price ascending -> OK (see Sort Report)
+--- Sort Report (t=3): price, ascending ---
+607 Lemon 3 7
+604 Date 5 0
+606 Kiwi 8 30
+601 Apple 10 50
+602 Banana 10 30
+603 Cherry 25 30
+605 Grape 25 12
+608 Mango 40 1
+--- Sort Report (t=3): price, descending ---
+608 Mango 40 1
+603 Cherry 25 30
+605 Grape 25 12
+601 Apple 10 50
+602 Banana 10 30
+606 Kiwi 8 30
+604 Date 5 0
+607 Lemon 3 7
+--- Sort Report (t=3): stock, ascending ---
+604 Date 5 0
+608 Mango 40 1
+607 Lemon 3 7
+605 Grape 25 12
+602 Banana 10 30
+603 Cherry 25 30
+606 Kiwi 8 30
+601 Apple 10 50
+--- Sort Report (t=3): stock, descending ---
+601 Apple 10 50
+602 Banana 10 30
+603 Cherry 25 30
+606 Kiwi 8 30
+605 Grape 25 12
+607 Lemon 3 7
+608 Mango 40 1
+604 Date 5 0
+--- Sort Report (t=20): stock, ascending ---
+607 Lemon 3 0
+608 Mango 40 0
+609 Kiwi 9 4
+605 Grape 25 12
+602 Banana 10 30
+603 Cherry 25 30
+606 Kiwi 8 30
+601 Apple 10 50
+--- Sort Report (t=25): price, ascending ---
+607 Lemon 3 0
+606 Kiwi 8 30
+609 Kiwi 9 4
+601 Apple 10 50
+602 Banana 10 30
+603 Cherry 25 30
+605 Grape 25 12
+608 Mango 40 0
+--- Statistics ---
+Customers: 1 [Express: 0, Regular: 1]
+Served: 1, Unserved: 0, Left: 0
+Counters: 1 [Express: 0, Standard: 1]
+Avg Wait = 0.00, Avg Service = 18.00
+Auto-escalated: 0 (0.0% of Regular)
+Transactions: 1, Undone: 0, Revenue: 61
+Rejected units: 0
+Zero-stock products: 607 Lemon, 608 Mango

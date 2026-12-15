@@ -43,19 +43,19 @@ private:
 	int currentTime = 0;
 	int nextTransactionNumber = 1;
 
-	// ---- one time step, in the order required by the statement ----
-	void finishServices();          // 1. finish services, create transactions, start breaks
-	void endBreaksAndOpenCounters();// 2.
-	void executeEvents();           // 3. all events with timestamp == currentTime
-	void autoEscalate();            // 4. Regular customers waiting more than AutoE
-	void assignCounters();          // 5. Express first, then Regular
+	// -one time step
+	void finishServices();          
+	void endBreaksAndOpenCounters();
+	void executeEvents();           // all events with timestamp == currentTime
+	void autoEscalate();            // Regular customers waiting more than AutoE
+	void assignCounters();          // Express first, then Regular
 
-	// ---- helpers ----
-	bool isFinished() const;                        // no events left, nobody waiting or in service
+	
+	bool isFinished() const;                        
 	Counter* chooseQueueFor(Customer* c) const;     // smallest load, Standard before Express, then lower number
 	bool startService(Customer* c, Counter* counter); // deduct stock, compute ST & bill; false if nothing accepted
-	int computePriority(Customer* c) const;         // Express priority equation (document your weights!)
-	bool removeFromRegularQueues(Customer* c);      // takes a waiting Regular customer out of whatever queue holds it
+	int computePriority(Customer* c) const;         
+	bool removeFromRegularQueues(Customer* c);      
 	void log(const string& line);
 
 public:
@@ -64,23 +64,22 @@ public:
 	Supermarket(const Supermarket&) = delete;
 	Supermarket& operator=(const Supermarket&) = delete;
 
-	// ---- entry points used by main ----
+	// entry points used by main
 	bool loadInput(const string& fileName);
 	void simulate();
 	bool writeOutput(const string& fileName);
 
-	// ---- setup (called by the loader) ----
 	void setUtilities(int pay, int bag, int pe, int ps, int autoE);
 	void setCounters(Counter** counters, int count);
 	bool addInitialProduct(Product* p);
 	void addEvent(Event* e);
 
-	// ---- customer operations (called by events) ----
+	// customer operations
 	void checkIn(Customer* c);
 	void customerLeave(int customerId);
 	void escalateCustomer(int customerId, bool automatic);
 
-	// ---- product operations (called by events) ----
+	// product operations
 	void addProduct(Product* p);
 	void removeProduct(int productId);
 	void updateProduct(int productId, int newPrice, int newStock);
@@ -89,10 +88,9 @@ public:
 	void findProductByName(const string& name);
 	void sortReport(SortKey key, SortOrder order);
 
-	// ---- transactions ----
 	void undoLastTransaction();
 
-	// ---- read access for the output writer ----
+	// read access for the output
 	int getCounterCount() const;
 	Counter* getCounter(int index) const;
 	LinkedQueue<Customer*>& getDoneCustomers();

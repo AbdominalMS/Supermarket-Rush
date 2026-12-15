@@ -35,7 +35,7 @@ public:
 	bool remove(const T& item);   // for a Leave event on a waiting Express customer
 };
 
-// TODO: implement PriQueue<T> member functions here.
+// ---------- PriQueue<T> member functions ----------
 template <typename T>
 bool PriQueue<T>::isEmpty() const {
 	return count == 0;

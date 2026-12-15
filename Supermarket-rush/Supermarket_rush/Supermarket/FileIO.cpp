@@ -171,7 +171,7 @@ static const char* customerStatusToString(CustomerStatus status)
 	{
 	case CustomerStatus::WAITING:    return "WAITING";
 	case CustomerStatus::IN_SERVICE: return "IN_SERVICE";
-	case CustomerStatus::DONE:       return "DONE";
+	case CustomerStatus::DONE:       return "OK";
 	case CustomerStatus::LEFT:       return "LEFT";
 	case CustomerStatus::UNSERVED:   return "UNSERVED";
 	case CustomerStatus::UNDONE:     return "UNDONE";
@@ -204,7 +204,8 @@ bool FileIO::writeOutput(const string& fileName, Supermarket& sm)
 	out << "FT ID CT WT ST ITEMS TOTAL STATUS\n";
 	forEachInQueue(sm.getDoneCustomers(), [&](Customer* c)
 	{
-		if (c == nullptr)
+		// Only served customers get a line (unserved ones are only counted in the statistics)
+		if (c == nullptr || c->getStatus() == CustomerStatus::UNSERVED)
 			return;
 
 		out << c->getFinishTime() << ' '
@@ -227,7 +228,7 @@ bool FileIO::writeOutput(const string& fileName, Supermarket& sm)
 	// 3. Sort reports
 	forEachInQueue(sm.getSortReports(), [&](const string& report)
 	{
-		out << report << '\n';
+		out << report;   // each report already ends with a new line
 	});
 
 	// 4. Statistics
@@ -254,11 +255,13 @@ bool FileIO::writeOutput(const string& fileName, Supermarket& sm)
 	double avgService = (stats.served > 0)
 		? static_cast<double>(stats.totalServiceTime) / stats.served
 		: 0.0;
-	double autoEscalatedPct = (stats.totalCustomers > 0)
-		? (static_cast<double>(stats.autoEscalated) * 100.0) / stats.totalCustomers
+	// The statement asks for the percentage relative to the REGULAR customers
+	double autoEscalatedPct = (stats.regularCustomers > 0)
+		? (static_cast<double>(stats.autoEscalated) * 100.0) / stats.regularCustomers
 		: 0.0;
 
-	int zeroStockProducts = 0;
+	// List of the products that ended with zero stock (catalogue order = sorted by ID)
+	string zeroStockList;
 	BSTree<Product*>& catalogue = sm.getCatalogue();
 	int productCount = catalogue.getCount();
 	if (productCount > 0)
@@ -268,30 +271,37 @@ bool FileIO::writeOutput(const string& fileName, Supermarket& sm)
 		for (int i = 0; i < productCount; i++)
 		{
 			if (products[i] != nullptr && products[i]->getStock() == 0)
-				zeroStockProducts++;
+				zeroStockList += " " + to_string(products[i]->getId()) + " " + products[i]->getName() + ",";
 		}
 		delete[] products;
 	}
+	if (zeroStockList.empty())
+		zeroStockList = " none";
+	else
+		zeroStockList.pop_back();   // remove the last ","
 
+	// Same layout as the sample output in the statement
 	out << "--- Statistics ---\n";
 	out << fixed << setprecision(2);
-	out << "Total Customers: " << stats.totalCustomers
-		<< " (Regular: " << stats.regularCustomers
-		<< ", Express: " << stats.expressCustomers << ")\n";
-	out << "Customers Served: " << stats.served
+	out << "Customers: " << stats.totalCustomers
+		<< " [Express: " << stats.expressCustomers
+		<< ", Regular: " << stats.regularCustomers << "]\n";
+	out << "Served: " << stats.served
 		<< ", Unserved: " << stats.unserved
 		<< ", Left: " << stats.left << '\n';
 	out << "Counters: " << totalCounters
-		<< " (Express: " << expressCounters
-		<< ", Standard: " << standardCounters << ")\n";
-	out << "Average Waiting Time: " << avgWait
-		<< ", Average Service Time: " << avgService << '\n';
-	out << "Auto-Escalated Customers: " << autoEscalatedPct << "%\n";
-	out << "Transactions Created: " << stats.transactionsCreated
+		<< " [Express: " << expressCounters
+		<< ", Standard: " << standardCounters << "]\n";
+	out << "Avg Wait = " << avgWait
+		<< ", Avg Service = " << avgService << '\n';
+	out << setprecision(1);
+	out << "Auto-escalated: " << stats.autoEscalated
+		<< " (" << autoEscalatedPct << "% of Regular)\n";
+	out << "Transactions: " << stats.transactionsCreated
 		<< ", Undone: " << stats.transactionsUndone
-		<< ", Remaining Revenue: " << stats.revenue << '\n';
-	out << "Rejected Units: " << stats.rejectedUnits
-		<< ", Products with Zero Stock: " << zeroStockProducts << '\n';
+		<< ", Revenue: " << stats.revenue << '\n';
+	out << "Rejected units: " << stats.rejectedUnits << '\n';
+	out << "Zero-stock products:" << zeroStockList << '\n';
 
 	return true;
 }

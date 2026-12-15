@@ -133,9 +133,50 @@ Supermarket::Supermarket()
 
 }
 
+// Deletes every object exactly once. The queues/stack/trees only hold POINTERS,
+// so each object is deleted through the ONE list that owns it:
+//   counters -> counters array, products -> catalogue, customers -> customers tree
+//   (every checked-in customer is there: waiting, done, left, unserved or undone),
+//   transactions -> history, events not executed yet -> events.
+// The lists' own destructors then free their nodes.
 Supermarket::~Supermarket()
 {
-	// TODO: delete every Counter, Product, Customer, Transaction and Event exactly once
+	// 1. Counters, then the array that holds them
+	for (int i = 0; i < counterCount; i++)
+		delete counters[i];
+	delete[] counters;
+
+	// 2. Products
+	int n = catalogue.getCount();
+	if (n > 0)
+	{
+		Product** products = new Product*[n];
+		catalogue.toArray(products);
+		for (int i = 0; i < n; i++)
+			delete products[i];
+		delete[] products;
+	}
+
+	// 3. Customers (each one also deletes its own cart)
+	n = customers.getCount();
+	if (n > 0)
+	{
+		Customer** all = new Customer*[n];
+		customers.toArray(all);
+		for (int i = 0; i < n; i++)
+			delete all[i];
+		delete[] all;
+	}
+
+	// 4. Transactions that were not undone
+	Transaction* tx = nullptr;
+	while (history.pop(tx))
+		delete tx;
+
+	// 5. Events that never ran (only if simulate() was not run to the end)
+	Event* ev = nullptr;
+	while (events.dequeue(ev))
+		delete ev;
 }
 
 // ================= entry points =================
@@ -496,18 +537,22 @@ bool Supermarket::startService(Customer* c, Counter* counter)
 	return true;
 }
 
-// Express priority: PriQueue serves the BIGGEST number first.
-// Earlier check-in and fewer items must give a bigger number, so we return minus a "score".
-// Check-in time weighs twice as much as the items: a customer with a big cart is passed by
-// small carts for a while, but every newcomer has a bigger check-in time, so after enough
-// time all newcomers rank below it and it gets served (no starvation).
+// Express priority: PriQueue serves the BIGGEST number first, so we return minus a "score".
+// Rule: first come, first served (earlier check-in first).
+//       If two customers checked in at the SAME time, the one with fewer items goes first.
+// TIME_WEIGHT is bigger than any item count, so 1 time step always matters more than the items:
+// the items only decide between customers with the same check-in time.
+// No starvation: nobody who checks in later can ever pass a waiting customer, whatever its cart size.
 // An escalated customer keeps its original check-in time and number of items.
 int Supermarket::computePriority(Customer* c) const
 {
-	const int TIME_WEIGHT = 2;
-	const int ITEMS_WEIGHT = 1;
+	const int TIME_WEIGHT = 1000;
 
-	int score = TIME_WEIGHT * c->getCheckInTime() + ITEMS_WEIGHT * c->getRequestedItems();
+	int items = c->getRequestedItems();
+	if (items > TIME_WEIGHT - 1)
+		items = TIME_WEIGHT - 1;     // shortcut: carts of 1000+ items tie with each other, raise TIME_WEIGHT if carts get that big
+
+	int score = TIME_WEIGHT * c->getCheckInTime() + items;
 	return -score;
 }
 
@@ -526,9 +571,10 @@ bool Supermarket::removeFromRegularQueues(Customer* c)
 	return false;
 }
 
+// Adds one line to the Operations Log, starting with the current time: "[t=5] ADD 106 Cheese -> OK"
 void Supermarket::log(const string& line)
 {
-	// TODO
+	operationsLog.enqueue("[t=" + to_string(currentTime) + "] " + line);
 }
 
 // ================= customer operations =================
@@ -615,19 +661,19 @@ void Supermarket::addProduct(Product* p)
 	if (p == nullptr) return;
 
 	if (p->getUnitPrice() <= 0 || p->getStock() < 0) {
-		log("ADD" + to_string(p->getId()) + "-> Rejected: Invalid Product Data");
+		log("ADD " + to_string(p->getId()) + " " + p->getName() + " -> REJECTED (invalid price or stock)");
 
 		delete p;
 		return;
 	}
 
 	if (!catalogue.insert(p->getId(), p)) {
-		log("ADD " + to_string(p->getId()) + "-> Rejected: Duplicate ID");
+		log("ADD " + to_string(p->getId()) + " " + p->getName() + " -> REJECTED (product ID already exists)");
 		delete p;
 		return;
 	}
 
-	log("ADD " + to_string(p->getId()) + " " + p->getName() + " -> Done");
+	log("ADD " + to_string(p->getId()) + " " + p->getName() + " -> OK");
 }
 
 void Supermarket::removeProduct(int productId)
@@ -635,12 +681,12 @@ void Supermarket::removeProduct(int productId)
 	Product* p = nullptr;
 
 	if (!catalogue.remove(productId, p)) {
-		log("REMOVE " + to_string(productId) + "-> REJECTED: PRODUCT NOT FOUND");
+		log("REMOVE " + to_string(productId) + " -> REJECTED (product not found)");
 
 		return;
 	}
 
-	log("REMOVE " + to_string(productId) + "-> OK");
+	log("REMOVE " + to_string(productId) + " " + p->getName() + " -> OK");
 
 	delete p;
 }
@@ -651,20 +697,20 @@ void Supermarket::updateProduct(int productId, int newPrice, int newStock)
 
 	if (!catalogue.find(productId, p))
 	{
-		log("UPDATE " + to_string(productId) + " -> REJECTED: PRODUCT NOT FOUND");
+		log("UPDATE " + to_string(productId) + " -> REJECTED (product not found)");
 
 		return;
 	}
 
 	if (newPrice <= 0 || newStock < 0) {
-		log("UPDATE " + to_string(productId) + " -> REJECTED: INVALID PRICE OR STOCK");
+		log("UPDATE " + to_string(productId) + " price=" + to_string(newPrice) + " stock=" + to_string(newStock) + " -> REJECTED (invalid price or stock)");
 
 		return;
 	}
 	p->setUnitPrice(newPrice);
 	p->setStock(newStock);
 
-	log("UPDATE: " + to_string(productId) + " PRICE = " + to_string(newPrice) + " STOCK = " + to_string(newStock) + " -> OK");
+	log("UPDATE " + to_string(productId) + " price=" + to_string(newPrice) + " stock=" + to_string(newStock) + " -> OK");
 }
 
 void Supermarket::restockProduct(int productId, int quantity)
@@ -673,19 +719,19 @@ void Supermarket::restockProduct(int productId, int quantity)
 
 	if (!catalogue.find(productId, p))
 	{
-		log("RESTOCK: " + to_string(productId) + " -> REJECTED: PRODUCT NOT FOUND");
+		log("RESTOCK " + to_string(productId) + " +" + to_string(quantity) + " -> REJECTED (product not found)");
 
 		return;
 	}
 
 	if (quantity <= 0 || p->getStock() > INT_MAX - quantity) {
-		log("RESTOCK: " + to_string(productId) + "-> REJECTED: invalid Quantity");
+		log("RESTOCK " + to_string(productId) + " +" + to_string(quantity) + " -> REJECTED (invalid quantity)");
 
 		return;
 	}
 	p->addStock(quantity);
 
-	log("RESTOCK: " + to_string(productId) + " + " + to_string(quantity) + " -> OK");
+	log("RESTOCK " + to_string(productId) + " +" + to_string(quantity) + " -> OK (stock " + to_string(p->getStock()) + ")");
 }
 
 void Supermarket::findProductById(int productId)
@@ -693,14 +739,14 @@ void Supermarket::findProductById(int productId)
 	Product* p = nullptr;
 
 	if (!catalogue.find(productId, p)) {
-		log("Find ID " + to_string(productId) + " -> Not Found");
+		log("FIND " + to_string(productId) + " -> NOT FOUND");
 
 		return;
 	}
 
 	ostringstream message;
 
-	message << "Find ID " << productId << " -> " << p->getName() << " " << p->getCategory() << "  " << "price = " << p->getUnitPrice() << " " << "Stock = " << p->getStock();
+	message << "FIND " << productId << " -> " << p->getName() << " " << p->getCategory() << " price=" << p->getUnitPrice() << " stock=" << p->getStock();
 	log(message.str());
 }
 // The tree is keyed by ID, not by name
@@ -722,7 +768,9 @@ void Supermarket::findProductByName(const string& name)
 		if (Products[i]->getName() == name) {
 			Product* p = Products[i];
 
-			result << p->getId() << " " << p->getName() << " " << p->getCategory() << " " << p->getUnitPrice() << " " << p->getStock() << " \n";
+			if (matches > 0)
+				result << ", ";
+			result << p->getId() << " " << p->getCategory() << " price=" << p->getUnitPrice() << " stock=" << p->getStock();
 
 			matches++;
 		}
@@ -732,10 +780,7 @@ void Supermarket::findProductByName(const string& name)
 		log("FIND NAME " + name + " -> NOT FOUND");
 	}
 	else {
-		ostringstream message;
-
-		message << "FIND NAME " << name << " ->" << matches << "match(es)\n" << result.str();
-		log(message.str());
+		log("FIND NAME " + name + " -> " + result.str());
 	}
 
 	delete[] Products;
@@ -808,7 +853,7 @@ void Supermarket::sortReport(
 		(order == SortOrder::ASCENDING)
 		? "ascending" : "descending";
 
-	log("SORT " + keyName + " " + orderName + " -> OK");
+	log("SORT " + keyName + " " + orderName + " -> OK (see Sort Report)");
 
 	
 	delete[] products;
@@ -821,7 +866,7 @@ void Supermarket::undoLastTransaction()
 {
 	if (history.isEmpty())
 	{
-		log("t=" + to_string(currentTime) + " UNDO ignored: no transactions in history");
+		log("UNDO -> IGNORED (history is empty)");
 		return;
 	}
 
@@ -831,6 +876,9 @@ void Supermarket::undoLastTransaction()
 		return;
 
 	Customer* customer = tx->getCustomer();
+	int customerId = (customer != nullptr) ? customer->getId() : -1;
+	string discarded;   // products that no longer exist: their units are thrown away
+
 	if (customer != nullptr)
 	{
 		CartLine* cart = customer->getCart();
@@ -847,6 +895,10 @@ void Supermarket::undoLastTransaction()
 					{
 						product->addStock(cart[i].acceptedQty);
 					}
+					else
+					{
+						discarded += " " + to_string(cart[i].acceptedQty) + " x " + to_string(cart[i].productId) + ",";
+					}
 				}
 			}
 		}
@@ -857,9 +909,13 @@ void Supermarket::undoLastTransaction()
 	stats.transactionsUndone++;
 	stats.revenue -= tx->getBillTotal();
 
-	int customerId = (customer != nullptr) ? customer->getId() : -1;
-	log("t=" + to_string(currentTime) + " UNDO Transaction #" + to_string(tx->getNumber())
-		+ " Customer " + to_string(customerId) + " Refund " + to_string(tx->getBillTotal()));
+	log("UNDO T" + to_string(tx->getNumber()) + " (customer " + to_string(customerId) + ") -> OK (refund "
+		+ to_string(tx->getBillTotal()) + ")");
+	if (!discarded.empty())
+	{
+		discarded.pop_back();   // remove the last ","
+		log("UNDO T" + to_string(tx->getNumber()) + " -> discarded units of removed products:" + discarded);
+	}
 
 	delete tx;
 }

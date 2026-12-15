@@ -170,9 +170,16 @@
     <ClCompile Include="Supermarket\Supermarket.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <Text Include="Sample 1.txt" />
-    <Text Include="Sample 2.txt" />
-    <Text Include="Sample 3.txt" />
+    <Text Include="Sample1.txt" />
+    <Text Include="Sample2.txt" />
+    <Text Include="Sample3.txt" />
+    <Text Include="Sample4.txt" />
+    <Text Include="Sample5.txt" />
+    <Text Include="Sample6.txt" />
+    <Text Include="Sample7.txt" />
+    <Text Include="Sample8.txt" />
+    <Text Include="Sample9.txt" />
+    <Text Include="Sample10.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -1,0 +1,29 @@
+1 1 1 1 2
+S 1 5 1
+5
+8
+601 Apple Fruit 10 50
+602 Banana Fruit 10 30
+603 Cherry Fruit 25 30
+604 Date Fruit 5 0
+605 Grape Fruit 25 12
+606 Kiwi Fruit 8 30
+607 Lemon Fruit 3 7
+608 Mango Fruit 40 1
+16
+F 1 603
+F 1 999
+G 2 Kiwi
+G 2 Papaya
+O 3 P A
+O 3 P D
+O 3 S A
+O 3 S D
+C R 4 1 2 608 1 607 7
+F 6 608
+A 7 609 Kiwi Fruit 9 4
+G 8 Kiwi
+D 9 604
+F 9 604
+O 20 S A
+O 25 P A

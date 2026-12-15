@@ -1,0 +1,29 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+12 101 3 2 7 5 132 UNDONE
+20 102 8 0 12 5 114 OK
+--- Operations Log ---
+[t=1] UNDO -> IGNORED (history is empty)
+[t=4] ADD 301 ShampooDup -> REJECTED (product ID already exists)
+[t=4] ADD 306 Brush -> OK
+[t=5] FIND 999 -> NOT FOUND
+[t=6] FIND NAME Lotion -> NOT FOUND
+[t=7] UPDATE 302 price=18 stock=10 -> OK
+[t=9] REMOVE 304 Towel -> OK
+[t=9] REMOVE 888 -> REJECTED (product not found)
+[t=13] SORT price descending -> OK (see Sort Report)
+[t=15] UNDO T1 (customer 101) -> OK (refund 132)
+--- Sort Report (t=13): price, descending ---
+301 Shampoo 48 8
+306 Brush 30 6
+303 Toothpaste 22 5
+302 Soap 18 7
+305 Sponge 12 17
+--- Statistics ---
+Customers: 4 [Express: 2, Regular: 2]
+Served: 2, Unserved: 2, Left: 0
+Counters: 3 [Express: 2, Standard: 1]
+Avg Wait = 1.00, Avg Service = 9.50
+Auto-escalated: 0 (0.0% of Regular)
+Transactions: 2, Undone: 1, Revenue: 114
+Rejected units: 3
+Zero-stock products: none

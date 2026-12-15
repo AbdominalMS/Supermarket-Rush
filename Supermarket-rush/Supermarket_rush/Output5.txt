@@ -1,0 +1,28 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+8 3 2 0 6 4 12 OK
+13 4 6 2 5 3 75 OK
+13 1 1 0 12 5 80 OK
+17 6 7 6 4 2 100 OK
+--- Operations Log ---
+[t=2] ADD 107 Butter -> REJECTED (invalid price or stock)
+[t=2] ADD 108 Cream -> REJECTED (invalid price or stock)
+[t=3] ADD 104 EggsDup -> REJECTED (product ID already exists)
+[t=3] ADD 107 Butter -> OK
+[t=4] UPDATE 105 price=25 stock=-3 -> REJECTED (invalid price or stock)
+[t=4] UPDATE 105 price=25 stock=8 -> OK
+[t=4] UPDATE 999 -> REJECTED (product not found)
+[t=5] RESTOCK 103 +6 -> OK (stock 6)
+[t=5] RESTOCK 999 +4 -> REJECTED (product not found)
+[t=5] RESTOCK 101 +0 -> REJECTED (invalid quantity)
+[t=7] REMOVE 107 Butter -> OK
+[t=9] UPDATE 105 price=99 stock=8 -> OK
+[t=11] REMOVE 101 Milk -> OK
+--- Statistics ---
+Customers: 8 [Express: 3, Regular: 5]
+Served: 4, Unserved: 4, Left: 0
+Counters: 2 [Express: 1, Standard: 1]
+Avg Wait = 2.00, Avg Service = 6.75
+Auto-escalated: 2 (40.0% of Regular)
+Transactions: 4, Undone: 0, Revenue: 267
+Rejected units: 26
+Zero-stock products: 102 Bread

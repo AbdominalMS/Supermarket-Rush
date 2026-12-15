@@ -1,7 +1,6 @@
 #pragma once
 #include "../Defs.h"
 
-// A customer. Allocated ONCE (when its check-in event is loaded); lists only store Customer*.
 class Customer
 {
 private:
@@ -9,7 +8,7 @@ private:
 	CustomerType type;
 	CustomerStatus status;
 	bool escalated;          // true if moved from Regular to the Express queue
-	bool autoEscalated;      // escalated by AutoE (counted in statistics)
+	bool autoEscalated;      // escalated by AutoE 
 
 	int checkInTime;         // CT
 	int joinQueueTime;       // used for AutoE waiting check
@@ -19,8 +18,8 @@ private:
 
 	CartLine* cart;          // array of K lines (owned by the customer)
 	int cartSize;            // K
-	int requestedItems;      // sum of requested quantities (used by the priority equation)
-	int acceptedItems;       // sum of accepted quantities (ITEMS in the output)
+	int requestedItems;      // sum of requested quantities 
+	int acceptedItems;       // sum of accepted quantities
 	int billTotal;
 
 	int counterId;           // counter that served this customer (-1 if none)
