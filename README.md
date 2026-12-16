@@ -40,12 +40,16 @@ All three modes use the **same engine** (`Supermarket::step()`) and the **same d
 structures**, so the output file is identical in every mode. The views only read the
 lists (through getters and the containers' `toArray`) and never change them.
 
-## GUI legend
+## GUI legend (arcade pixel theme)
 
-- Counters: green = free, orange = busy (customer and finish time), blue = on break (until), gray = not open yet.
-- Customers: blue = Regular, red = Express, blue with a thick red border = Regular escalated to Express (U event or AutoE). Each box shows `#id` and the number of items.
-- Inventory bars: green = ok, yellow = low (<= 5), red = zero (`OUT`).
-- Transaction history: most recent first.
+All text is drawn with our own 5x7 pixel font (in `GuiView.cpp`), so no font or image files are needed.
+
+- Header: `TIME` = current time step, `CASH` = revenue so far, plus a stats strip (waiting Regular / Express, serving, done, transactions).
+- Counters: green = free, orange = busy (customer and finish time), purple = on break (until), gray = not open yet.
+- Customers: cyan = Regular, pink = Express, cyan with a yellow border = Regular escalated to Express (U event or AutoE). Each box shows `#id` and the number of items (`IT`).
+- Inventory: segmented bars; green = ok, yellow = low (<= 5), red `OUT!` = zero.
+- Transaction history: most recent first (highlighted in yellow).
+- Speed: the hearts next to `SPEED` (more filled hearts = faster).
 
 ## Test files
 
