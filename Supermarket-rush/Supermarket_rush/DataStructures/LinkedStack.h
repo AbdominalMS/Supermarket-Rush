@@ -20,6 +20,7 @@ public:
 	bool push(const T& item);
 	bool pop(T& item);	
 	bool peek(T& item) const;
+	void toArray(T* arr) const;   // copies items top -> bottom (most recent first)
 };
 
 template <typename T>
@@ -70,3 +71,16 @@ bool LinkedStack<T>::peek(T& item) const {
 	return true;
 }
 
+// Used by the display (console / GUI): read the stack without changing it.
+template <typename T>
+void LinkedStack<T>::toArray(T* arr) const
+{
+	int i = 0;
+	Node<T>* curr = topPtr;
+	while (curr != nullptr)
+	{
+		arr[i] = curr->getItem();
+		i++;
+		curr = curr->getNext();
+	}
+}

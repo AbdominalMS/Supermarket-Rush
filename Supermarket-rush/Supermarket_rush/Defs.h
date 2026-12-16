@@ -35,3 +35,6 @@ struct Statistics
 	long long revenue = 0;
 	long long rejectedUnits = 0;
 };
+
+// A product with stock at or below this value is shown as "low stock" by the displays.
+const int LOW_STOCK_LIMIT = 5;

@@ -189,14 +189,19 @@ bool Supermarket::loadInput(const string& fileName)
 void Supermarket::simulate()
 {
 	while (!isFinished())
-	{
-		finishServices();
-		endBreaksAndOpenCounters();
-		executeEvents();
-		autoEscalate();
-		assignCounters();
-		currentTime++;
-	}
+		step();
+}
+
+// One time step. The order of the 5 phases is the same as before; the displays
+// call this once per step so they can draw the state between two steps.
+void Supermarket::step()
+{
+	finishServices();
+	endBreaksAndOpenCounters();
+	executeEvents();
+	autoEscalate();
+	assignCounters();
+	currentTime++;
 }
 
 bool Supermarket::writeOutput(const string& fileName)
@@ -929,3 +934,8 @@ LinkedQueue<string>& Supermarket::getOperationsLog() { return operationsLog; }
 LinkedQueue<string>& Supermarket::getSortReports() { return sortReports; }
 BSTree<Product*>& Supermarket::getCatalogue() { return catalogue; }
 const Statistics& Supermarket::getStatistics() const { return stats; }
+
+int Supermarket::getLastStepTime() const { return currentTime - 1; } // step() moves the clock forward at its end
+const PriQueue<Customer*>& Supermarket::getExpressQueue() const { return expressQueue; }
+const LinkedQueue<Customer*>& Supermarket::getWaitingForCounter() const { return waitingForCounter; }
+const LinkedStack<Transaction*>& Supermarket::getHistory() const { return history; }

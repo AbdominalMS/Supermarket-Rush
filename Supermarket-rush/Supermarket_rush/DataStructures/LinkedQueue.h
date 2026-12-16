@@ -22,6 +22,7 @@ public:
 	bool dequeue(T& item);
 	bool peek(T& item) const;
 	bool remove(const T& item);
+	void toArray(T* arr) const;   // copies items front -> back (arr must hold getCount() items)
 };
 
 template <typename T>
@@ -117,4 +118,18 @@ bool LinkedQueue<T>::remove(const T& item) {
 	}
 
 	return false;
+}
+
+// Used by the display (console / GUI): read the queue without changing it.
+template <typename T>
+void LinkedQueue<T>::toArray(T* arr) const
+{
+	int i = 0;
+	Node<T>* curr = frontPtr;
+	while (curr != nullptr)
+	{
+		arr[i] = curr->getItem();
+		i++;
+		curr = curr->getNext();
+	}
 }

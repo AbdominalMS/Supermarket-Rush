@@ -50,8 +50,6 @@ private:
 	void autoEscalate();            // Regular customers waiting more than AutoE
 	void assignCounters();          // Express first, then Regular
 
-	
-	bool isFinished() const;                        
 	Counter* chooseQueueFor(Customer* c) const;     // smallest load, Standard before Express, then lower number
 	bool startService(Customer* c, Counter* counter); // deduct stock, compute ST & bill; false if nothing accepted
 	int computePriority(Customer* c) const;         
@@ -66,7 +64,9 @@ public:
 
 	// entry points used by main
 	bool loadInput(const string& fileName);
-	void simulate();
+	void simulate();                 // runs step() until isFinished() (Silent mode)
+	void step();                     // runs ONE time step (used by Interactive mode and the GUI)
+	bool isFinished() const;
 	bool writeOutput(const string& fileName);
 
 	void setUtilities(int pay, int bag, int pe, int ps, int autoE);
@@ -98,4 +98,10 @@ public:
 	LinkedQueue<string>& getSortReports();
 	BSTree<Product*>& getCatalogue();
 	const Statistics& getStatistics() const;
+
+	// read access for the displays (Interactive console mode and GUI); they never change the lists
+	int getLastStepTime() const;     // the time step that step() just simulated
+	const PriQueue<Customer*>& getExpressQueue() const;
+	const LinkedQueue<Customer*>& getWaitingForCounter() const;
+	const LinkedStack<Transaction*>& getHistory() const;
 };

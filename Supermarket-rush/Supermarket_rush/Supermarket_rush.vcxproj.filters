@@ -63,6 +63,12 @@
     <ClInclude Include="Supermarket\Supermarket.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="Views\ConsoleView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Views\GuiView.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="Defs.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -95,6 +101,12 @@
     <ClCompile Include="Supermarket\Supermarket.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Views\ConsoleView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Views\GuiView.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -110,5 +122,7 @@
     <Text Include="Sample8.txt" />
     <Text Include="Sample9.txt" />
     <Text Include="Sample10.txt" />
+    <Text Include="Sample11_GUI.txt" />
+    <Text Include="Sample12_GUI.txt" />
   </ItemGroup>
 </Project>

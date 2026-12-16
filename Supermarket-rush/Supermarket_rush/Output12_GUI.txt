@@ -1,0 +1,46 @@
+FT ID CT WT ST ITEMS TOTAL STATUS
+8 1 1 2 5 1 5 OK
+10 3 4 0 6 3 30 OK
+16 6 10 0 6 3 24 OK
+22 7 11 5 6 3 39 OK
+23 5 10 0 13 5 46 OK
+24 2 1 2 21 9 77 OK
+29 4 5 3 21 9 88 OK
+30 8 13 10 7 2 4 OK
+33 9 14 10 9 3 25 OK
+36 14 22 7 7 2 18 OK
+37 17 24 6 7 2 4 OK
+39 12 18 8 13 10 53 UNDONE
+40 10 15 18 7 2 18 UNDONE
+45 18 25 14 6 3 19 OK
+47 16 24 16 7 2 23 OK
+49 21 31 14 4 1 15 OK
+55 15 23 17 15 6 42 OK
+59 22 31 22 6 3 30 OK
+62 19 29 12 21 9 91 OK
+65 24 34 25 6 3 30 OK
+66 23 33 22 11 4 32 OK
+71 27 39 27 5 1 5 OK
+71 26 37 28 6 3 19 OK
+72 20 30 21 21 9 54 OK
+73 25 36 26 11 4 39 OK
+77 28 40 32 5 1 8 OK
+79 31 43 31 5 1 9 OK
+82 29 42 31 9 3 6 OK
+84 33 44 33 7 2 4 OK
+86 32 43 32 11 8 40 OK
+88 34 45 34 9 3 24 OK
+--- Operations Log ---
+[t=25] RESTOCK 203 +12 -> OK (stock 25)
+[t=32] RESTOCK 206 +8 -> OK (stock 8)
+[t=40] UNDO T13 (customer 10) -> OK (refund 18)
+[t=41] UNDO T12 (customer 12) -> OK (refund 53)
+--- Statistics ---
+Customers: 34 [Express: 5, Regular: 29]
+Served: 31, Unserved: 1, Left: 2
+Counters: 4 [Express: 1, Standard: 3]
+Avg Wait = 16.39, Avg Service = 9.45
+Auto-escalated: 16 (55.2% of Regular)
+Transactions: 31, Undone: 2, Revenue: 850
+Rejected units: 26
+Zero-stock products: 204 Soda, 205 Bread, 206 Yogurt
