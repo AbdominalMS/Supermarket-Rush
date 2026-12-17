@@ -186,6 +186,7 @@
     <Text Include="Sample10.txt" />
     <Text Include="Sample11_GUI.txt" />
     <Text Include="Sample12_GUI.txt" />
+    <Text Include="Sample13_SmartLane.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

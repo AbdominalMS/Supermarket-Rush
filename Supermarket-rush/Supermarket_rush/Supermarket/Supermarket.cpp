@@ -208,8 +208,10 @@ void Supermarket::step()
 	endBreaksAndOpenCounters();
 	executeEvents();
 	autoEscalate();
-	SwitchLanes();
 	assignCounters();
+	// Bonus 3: AFTER assignCounters, so a counter that is still free has an empty queue
+	// and no Express customer is waiting (switching never jumps ahead of anyone).
+	SwitchLanes();
 	currentTime++;
 }
 
@@ -318,6 +320,8 @@ void Supermarket::endBreaksAndOpenCounters()
 		}
 	}
 
+	// Regular customers who checked in while no counter was open join a queue now (in arrival order).
+	// Their join time is NOT reset: their waiting time keeps counting from check-in.
 	Customer* c = nullptr;
 
 	while (waitingForCounter.peek(c))
@@ -325,7 +329,7 @@ void Supermarket::endBreaksAndOpenCounters()
 		Counter* ctr = chooseQueueFor(c);
 
 		if (ctr == nullptr)
-			break;
+			break;                                   // still no open counter
 
 		waitingForCounter.dequeue(c);
 
@@ -606,12 +610,12 @@ void Supermarket::log(const string& line)
 // ================= customer operations =================
 
 // C event: a customer arrives.
-
 void Supermarket::checkIn(Customer* c)
 {
 	if (c == nullptr)
 		return;
 
+	// Remember the customer so L and U events can find it by ID
 	customers.insert(c->getId(), c);
 
 	stats.totalCustomers++;
@@ -621,18 +625,22 @@ void Supermarket::checkIn(Customer* c)
 	else
 		stats.regularCustomers++;
 
+	// Express customers go to the store-wide priority queue
 	if (c->getType() == CustomerType::EXPRESS)
 	{
 		expressQueue.enqueue(c, computePriority(c));
 		return;
 	}
 
+	// Regular customers join the queue of the least loaded open counter
 	c->setJoinQueueTime(currentTime);
 
 	Counter* ctr = chooseQueueFor(c);
 
 	if (ctr == nullptr)
 	{
+		// Design decision: no counter is open yet, so the customer waits until one opens.
+		// This time counts in its waiting time (WT starts at check-in).
 		waitingForCounter.enqueue(c);
 		return;
 	}
@@ -945,9 +953,12 @@ void Supermarket::undoLastTransaction()
 	delete tx;
 }
 
+// ================= Bonus 3: Smart Lane Switching =================
+// Distance table: an N x N 2D array (int**), distanceMatrix[i][j] = walking distance
+// from counter i+1 to counter j+1. Reading one distance is O(1).
 
-
-
+// Nearest available (open, free) counter to "source". One pass over the counters: O(N).
+// Ties: Standard before Express (same preference as choosing a queue), then the lower number.
 Counter* Supermarket::FindNearestAvailableCounter(Counter* source) const
 {
 	if (distanceMatrix == nullptr ||
@@ -1004,12 +1015,13 @@ Counter* Supermarket::FindNearestAvailableCounter(Counter* source) const
 	return best;
 }
 
-
-
+// Runs once per time step, after assignCounters (see step()).
+// A waiting Regular customer (not escalated) who has waited MORE than switchThreshold
+// moves to the nearest free counter. The walking time (= distance) is added to its
+// waiting time: service starts at currentTime + walk, so FT = CT + WT + ST still holds.
+// Cost: for each waiting customer one O(N) search -> O(Q * N) per step (Q = waiting customers).
 void Supermarket::SwitchLanes()
 {
-
-	if (currentTime == 20)
 	if (!switchMode ||
 		distanceMatrix == nullptr ||
 		counters == nullptr ||
@@ -1037,6 +1049,7 @@ void Supermarket::SwitchLanes()
 		if (count == 0)
 			continue;
 
+		// Copy the queue first, because switching removes customers from it while we loop
 		Customer** customerSnapshot = new Customer * [count];
 
 		q.toArray(customerSnapshot);
@@ -1089,13 +1102,21 @@ void Supermarket::SwitchLanes()
 }
 
 
+// Called by FileIO after reading the distance table. The Supermarket now owns "distances"
+// and deletes it in the destructor.
 void Supermarket::setSwitchSettings(bool enabled, int threshold, int** distances) {
 	switchMode = enabled;
 	switchThreshold = threshold;
 	distanceMatrix = distances;
-	
-
 }
+
+// Called by main after the user's choice: switching works only in Switch mode AND with a table.
+void Supermarket::setSwitchMode(bool on)
+{
+	switchMode = on && distanceMatrix != nullptr;
+}
+
+bool Supermarket::isSwitchMode() const { return switchMode; }
 
 
 int Supermarket::getCounterCount() const { return counterCount; }

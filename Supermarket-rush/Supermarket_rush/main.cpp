@@ -20,12 +20,22 @@ int main()
 	cin.clear();
 	cin.ignore(10000, '\n');      // drop the rest of the line so "press Enter" works in Interactive mode
 
+	// Bonus 3: Switch mode uses the distance table at the end of the input file
+	string answer;
+	cout << "Smart Lane Switching mode? (y/n): ";
+	getline(cin, answer);
+	bool switchMode = !answer.empty() && (answer[0] == 'y' || answer[0] == 'Y');
+
 	Supermarket supermarket;
 	if (!supermarket.loadInput(inputFile))
 	{
 		cout << "Could not open " << inputFile << "\n";
 		return 1;
 	}
+
+	supermarket.setSwitchMode(switchMode);
+	if (switchMode && !supermarket.isSwitchMode())
+		cout << "No distance table at the end of " << inputFile << ", so switching stays off.\n";
 
 	// Every mode uses the same engine. The views only call step() and read the lists.
 	if (mode == 2)

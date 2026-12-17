@@ -2,9 +2,9 @@ FT ID CT WT ST ITEMS TOTAL STATUS
 12 101 3 2 7 5 132 UNDONE
 20 104 16 0 4 2 96 OK
 20 102 8 0 12 5 114 OK
-28 107 16 6 6 2 24 OK
+24 107 16 4 4 2 24 OK
 28 105 16 0 12 10 120 OK
-34 106 16 6 12 10 120 OK
+42 106 16 4 22 10 120 OK
 --- Operations Log ---
 [t=1] UNDO -> IGNORED (history is empty)
 [t=4] ADD 301 ShampooDup -> REJECTED (product ID already exists)
@@ -17,9 +17,6 @@ FT ID CT WT ST ITEMS TOTAL STATUS
 [t=13] SORT price descending -> OK (see Sort Report)
 [t=15] UNDO T1 (customer 101) -> OK (refund 132)
 [t=15] RESTOCK 305 +30 -> OK (stock 50)
-[t=20] DEBUG t=20 switchMode=1 threshold=3
-[t=20] SWITCH 107 from C1 to C2 (walk=2)
-[t=20] SWITCH 106 from C2 to C1 (walk=2)
 --- Sort Report (t=13): price, descending ---
 301 Shampoo 48 8
 306 Brush 30 6
@@ -30,7 +27,7 @@ FT ID CT WT ST ITEMS TOTAL STATUS
 Customers: 8 [Express: 2, Regular: 6]
 Served: 6, Unserved: 2, Left: 0
 Counters: 3 [Express: 2, Standard: 1]
-Avg Wait = 2.33, Avg Service = 8.83
+Avg Wait = 1.67, Avg Service = 10.17
 Auto-escalated: 0 (0.0% of Regular)
 Transactions: 6, Undone: 1, Revenue: 474
 Rejected units: 3

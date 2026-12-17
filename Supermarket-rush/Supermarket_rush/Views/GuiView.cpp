@@ -15,9 +15,11 @@ using namespace std;
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 
-
+// Arcade pixel theme: everything (text included) is drawn from small squares.
+// Text uses our own 5x7 pixel font below, so no font file is needed.
 namespace
 {
+	// ---------------- window size and layout (pixels) ----------------
 	const int WINDOW_W = 1300, WINDOW_H = 790;
 	const int HEADER_H = 96;
 	const int LEFT_X = 10, LEFT_END = 862;              // counters + queues area
@@ -119,7 +121,6 @@ namespace
 		int x, y, colorIndex;
 	};
 	const int STAR_COUNT = 45;
-	Star stars[STAR_COUNT];
 	const COLORREF STAR_COLORS[5] = { COLOR_MAGENTA, COLOR_ORANGE, COLOR_YELLOW, COLOR_WHITE, COLOR_PURPLE };
 
 	// ---------------- buttons, timer and speeds ----------------
@@ -129,11 +130,17 @@ namespace
 	const int SPEED_MS[SPEED_COUNT] = { 1000, 600, 300, 150, 60 };  // delay between two steps in Play
 
 	// ---------------- GUI state (only display state; the simulation state is in the engine) ----------------
-	Supermarket* sm = nullptr;
-	bool playing = false;
-	int speedIndex = 1;
-	int stepsDone = 0;
-	HWND stepButton = nullptr, playButton = nullptr;
+	// No global variables: run() creates ONE GuiState as a local variable and gives the window
+	// a pointer to it (CreateWindowExA's last argument). windowProc reads it back from the window.
+	struct GuiState
+	{
+		Supermarket* sm = nullptr;
+		bool playing = false;
+		int speedIndex = 1;
+		int stepsDone = 0;
+		HWND stepButton = nullptr, playButton = nullptr;
+		Star stars[STAR_COUNT];
+	};
 
 	// ================= basic pixel drawing =================
 
@@ -332,21 +339,21 @@ namespace
 
 	// ================= the screen parts =================
 
-	void drawStars(HDC dc)
+	void drawStars(HDC dc, const GuiState& g)
 	{
 		for (int i = 0; i < STAR_COUNT; i++)
 		{
-			if ((i + stepsDone) % 6 == 0)
+			if ((i + g.stepsDone) % 6 == 0)
 				continue;   // twinkle: each star is hidden on some steps
-			COLORREF c = STAR_COLORS[stars[i].colorIndex];
+			COLORREF c = STAR_COLORS[g.stars[i].colorIndex];
 			if (i % 4 == 0)
 			{
 				// a small "+" sparkle
-				fillRect(dc, stars[i].x - 5, stars[i].y, 15, 5, c);
-				fillRect(dc, stars[i].x, stars[i].y - 5, 5, 15, c);
+				fillRect(dc, g.stars[i].x - 5, g.stars[i].y, 15, 5, c);
+				fillRect(dc, g.stars[i].x, g.stars[i].y - 5, 5, 15, c);
 			}
 			else
-				fillRect(dc, stars[i].x, stars[i].y, 5, 5, c);
+				fillRect(dc, g.stars[i].x, g.stars[i].y, 5, 5, c);
 		}
 	}
 
@@ -359,16 +366,16 @@ namespace
 		return x + textWidth(value + "   ", TEXT);
 	}
 
-	void drawHeader(HDC dc)
+	void drawHeader(HDC dc, const GuiState& g)
 	{
 		// "1 UP" style scores in the two top corners
 		drawPixelText(dc, 16, 10, "TIME", TEXT, COLOR_YELLOW);
 		string time = "----";
-		if (stepsDone > 0)
-			time = zeroPad(sm->getLastStepTime(), 4);
+		if (g.stepsDone > 0)
+			time = zeroPad(g.sm->getLastStepTime(), 4);
 		drawPixelText(dc, 16 + textWidth("TIME ", TEXT), 10, time, TEXT, COLOR_MAGENTA);
 
-		const Statistics& st = sm->getStatistics();
+		const Statistics& st = g.sm->getStatistics();
 		string cash = zeroPad(st.revenue, 6);
 		int cashX = WINDOW_W - 16 - textWidth("CASH " + cash, TEXT);
 		drawPixelText(dc, cashX, 10, "CASH", TEXT, COLOR_YELLOW);
@@ -383,44 +390,44 @@ namespace
 		drawPixelText(dc, titleX + 2, titleY + 2, title, titleScale, COLOR_PURPLE);
 		drawGradientText(dc, titleX, titleY, title, titleScale);
 
-		int frame = stepsDone % 2;   // the monsters move their legs every step
+		int frame = g.stepsDone % 2;   // the monsters move their legs every step
 		drawSprite(dc, titleX - 70, titleY - 2, MONSTER_FRAMES[frame], MONSTER_ROWS, 5, COLOR_PURPLE, COLOR_YELLOW);
 		drawSprite(dc, titleX + titleW + 30, titleY - 2, MONSTER_FRAMES[1 - frame], MONSTER_ROWS, 5, COLOR_ORANGE, COLOR_MAGENTA);
 
 		// stats strip
-		int regularWaiting = sm->getWaitingForCounter().getCount();
+		int regularWaiting = g.sm->getWaitingForCounter().getCount();
 		int inService = 0;
-		for (int i = 0; i < sm->getCounterCount(); i++)
+		for (int i = 0; i < g.sm->getCounterCount(); i++)
 		{
-			regularWaiting += sm->getCounter(i)->getQueue().getCount();
-			if (sm->getCounter(i)->getStatus() == CounterStatus::BUSY)
+			regularWaiting += g.sm->getCounter(i)->getQueue().getCount();
+			if (g.sm->getCounter(i)->getStatus() == CounterStatus::BUSY)
 				inService++;
 		}
 		int x = 16, y = 72;
 		x = drawPair(dc, x, y, "WAIT R", to_string(regularWaiting));
-		x = drawPair(dc, x, y, "E", to_string(sm->getExpressQueue().getCount()));
+		x = drawPair(dc, x, y, "E", to_string(g.sm->getExpressQueue().getCount()));
 		x = drawPair(dc, x, y, "SERVING", to_string(inService));
 		x = drawPair(dc, x, y, "DONE", to_string(st.served));
-		drawPair(dc, x, y, "TX", to_string(sm->getHistory().getCount()));
+		drawPair(dc, x, y, "TX", to_string(g.sm->getHistory().getCount()));
 
 		// game message on the right
 		string message;
 		COLORREF color = COLOR_YELLOW;
-		if (sm->isFinished())
+		if (g.sm->isFinished())
 		{
 			message = "STAGE CLEAR! CLOSE TO SAVE";
 			color = COLOR_GREEN;
 		}
-		else if (stepsDone == 0)
+		else if (g.stepsDone == 0)
 			message = "PRESS PLAY TO START";
-		else if (playing)
+		else if (g.playing)
 			message = "PLAYING...";
 		else
 			message = "PAUSED";
 		drawPixelText(dc, WINDOW_W - 16 - textWidth(message, TEXT), y, message, TEXT, color);
 	}
 
-	void drawControls(HDC dc)
+	void drawControls(HDC dc, const GuiState& g)
 	{
 		// the 4 buttons are child windows drawn in drawButton(); this panel is under them
 		drawPanel(dc, RIGHT_X, CONTROLS_TOP, RIGHT_END - RIGHT_X, CONTROLS_BOTTOM - CONTROLS_TOP, "", COLOR_CYAN);
@@ -431,18 +438,18 @@ namespace
 		for (int i = 0; i < SPEED_COUNT; i++)
 		{
 			int hx = RIGHT_X + 92 + i * 28;
-			if (i <= speedIndex)
+			if (i <= g.speedIndex)
 				drawSprite(dc, hx, y, HEART_FULL, HEART_ROWS, 3, COLOR_YELLOW, COLOR_YELLOW);
 			else
 				drawSprite(dc, hx, y, HEART_EMPTY, HEART_ROWS, 3, COLOR_YELLOW, COLOR_YELLOW);
 		}
-		drawPixelText(dc, RIGHT_X + 240, y + 2, to_string(SPEED_MS[speedIndex]) + " MS/STEP", TEXT, COLOR_DIM);
+		drawPixelText(dc, RIGHT_X + 240, y + 2, to_string(SPEED_MS[g.speedIndex]) + " MS/STEP", TEXT, COLOR_DIM);
 	}
 
-	void drawCounters(HDC dc)
+	void drawCounters(HDC dc, const GuiState& g)
 	{
-		int rows = sm->getCounterCount() + 1;          // + Express queue row
-		bool hasWaiting = !sm->getWaitingForCounter().isEmpty();
+		int rows = g.sm->getCounterCount() + 1;          // + Express queue row
+		bool hasWaiting = !g.sm->getWaitingForCounter().isEmpty();
 		if (hasWaiting)
 			rows++;
 		int rowH = (COUNTERS_BOTTOM - COUNTERS_TOP) / rows;
@@ -451,9 +458,9 @@ namespace
 		int boxH = rowH - 8;
 		int y = COUNTERS_TOP;
 
-		for (int i = 0; i < sm->getCounterCount(); i++)
+		for (int i = 0; i < g.sm->getCounterCount(); i++)
 		{
-			Counter* ctr = sm->getCounter(i);
+			Counter* ctr = g.sm->getCounter(i);
 			COLORREF color = counterColor(ctr);
 			pixelBox(dc, LEFT_X, y, COUNTER_BOX_W, boxH, color, color, 3);
 			string name = "C" + to_string(ctr->getId());
@@ -473,7 +480,7 @@ namespace
 		drawPixelText(dc, LEFT_X + 10, y + 7, "EXPRESS QUEUE", TEXT, COLOR_EXPRESS);
 		if (boxH >= 40)
 			drawPixelText(dc, LEFT_X + 10, y + boxH - LINE_H - 7, "PRIORITY >>>", TEXT, COLOR_WHITE);
-		const PriQueue<Customer*>& express = sm->getExpressQueue();
+		const PriQueue<Customer*>& express = g.sm->getExpressQueue();
 		int n = express.getCount();
 		Customer** arr = new Customer*[n > 0 ? n : 1];
 		express.toArray(arr);
@@ -486,15 +493,15 @@ namespace
 		{
 			pixelBox(dc, LEFT_X, y, COUNTER_BOX_W, boxH, COLOR_PANEL, COLOR_CYAN, 3);
 			drawPixelText(dc, LEFT_X + 10, y + 7, "NO COUNTER YET", TEXT, COLOR_CYAN);
-			drawQueueRow(dc, y, boxH, sm->getWaitingForCounter());
+			drawQueueRow(dc, y, boxH, g.sm->getWaitingForCounter());
 		}
 	}
 
-	void drawInventory(HDC dc)
+	void drawInventory(HDC dc, const GuiState& g)
 	{
 		drawPanel(dc, RIGHT_X, INVENTORY_TOP, RIGHT_END - RIGHT_X, INVENTORY_BOTTOM - INVENTORY_TOP, "INVENTORY", COLOR_PURPLE);
 
-		BSTree<Product*>& catalogue = sm->getCatalogue();
+		BSTree<Product*>& catalogue = g.sm->getCatalogue();
 		int n = catalogue.getCount();
 		Product** products = new Product*[n > 0 ? n : 1];
 		catalogue.toArray(products);   // sorted by product ID
@@ -547,11 +554,11 @@ namespace
 		delete[] products;
 	}
 
-	void drawHistory(HDC dc)
+	void drawHistory(HDC dc, const GuiState& g)
 	{
 		drawPanel(dc, RIGHT_X, HISTORY_TOP, RIGHT_END - RIGHT_X, HISTORY_BOTTOM - HISTORY_TOP, "TRANSACTIONS (NEWEST 1ST)", COLOR_MAGENTA);
 
-		const LinkedStack<Transaction*>& history = sm->getHistory();
+		const LinkedStack<Transaction*>& history = g.sm->getHistory();
 		int n = history.getCount();
 		Transaction** arr = new Transaction*[n > 0 ? n : 1];
 		history.toArray(arr);   // top of the stack first = most recent
@@ -612,15 +619,15 @@ namespace
 		drawLegendItem(dc, x, y3, COLOR_STOCK_ZERO, COLOR_STOCK_ZERO, 2, "OUT");
 	}
 
-	void drawAll(HDC dc)
+	void drawAll(HDC dc, const GuiState& g)
 	{
-		drawStars(dc);
-		drawHeader(dc);
-		drawCounters(dc);
+		drawStars(dc, g);
+		drawHeader(dc, g);
+		drawCounters(dc, g);
 		drawLegend(dc);
-		drawControls(dc);
-		drawInventory(dc);
-		drawHistory(dc);
+		drawControls(dc, g);
+		drawInventory(dc, g);
+		drawHistory(dc, g);
 	}
 
 	// Our buttons are "owner drawn": Windows asks us to paint them (WM_DRAWITEM) so they match the theme.
@@ -655,35 +662,35 @@ namespace
 
 	// ================= controls =================
 
-	void setPlaying(HWND hwnd, bool on)
+	void setPlaying(HWND hwnd, GuiState& g, bool on)
 	{
-		playing = on;
-		if (playing)
+		g.playing = on;
+		if (g.playing)
 		{
-			SetTimer(hwnd, ID_TIMER, SPEED_MS[speedIndex], nullptr);
-			SetWindowTextA(playButton, "PAUSE");
+			SetTimer(hwnd, ID_TIMER, SPEED_MS[g.speedIndex], nullptr);
+			SetWindowTextA(g.playButton, "PAUSE");
 		}
 		else
 		{
 			KillTimer(hwnd, ID_TIMER);
-			SetWindowTextA(playButton, "PLAY");
+			SetWindowTextA(g.playButton, "PLAY");
 		}
-		InvalidateRect(playButton, nullptr, FALSE);
+		InvalidateRect(g.playButton, nullptr, FALSE);
 	}
 
 	// Runs ONE engine step and redraws. This is the only place the GUI moves the simulation.
-	void doStep(HWND hwnd)
+	void doStep(HWND hwnd, GuiState& g)
 	{
-		if (!sm->isFinished())
+		if (!g.sm->isFinished())
 		{
-			sm->step();
-			stepsDone++;
+			g.sm->step();
+			g.stepsDone++;
 		}
-		if (sm->isFinished())
+		if (g.sm->isFinished())
 		{
-			setPlaying(hwnd, false);
-			EnableWindow(stepButton, FALSE);
-			EnableWindow(playButton, FALSE);
+			setPlaying(hwnd, g, false);
+			EnableWindow(g.stepButton, FALSE);
+			EnableWindow(g.playButton, FALSE);
 		}
 		InvalidateRect(hwnd, nullptr, FALSE);
 	}
@@ -695,26 +702,37 @@ namespace
 	}
 
 	// Fixed pseudo-random star positions (same every run), spread over the whole window.
-	void makeStars()
+	void makeStars(GuiState& g)
 	{
 		unsigned int seed = 205;
 		for (int i = 0; i < STAR_COUNT; i++)
 		{
 			seed = seed * 1103515245u + 12345u;
-			stars[i].x = (int)((seed >> 8) % WINDOW_W);
+			g.stars[i].x = (int)((seed >> 8) % WINDOW_W);
 			seed = seed * 1103515245u + 12345u;
-			stars[i].y = (int)((seed >> 8) % WINDOW_H);
-			stars[i].colorIndex = i % 5;
+			g.stars[i].y = (int)((seed >> 8) % WINDOW_H);
+			g.stars[i].colorIndex = i % 5;
 		}
 	}
 
 	LRESULT CALLBACK windowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 	{
+		// The first message keeps the GuiState pointer that run() passed to CreateWindowExA.
+		if (msg == WM_NCCREATE)
+		{
+			CREATESTRUCTA* cs = (CREATESTRUCTA*)lParam;
+			SetWindowLongPtrA(hwnd, GWLP_USERDATA, (LONG_PTR)cs->lpCreateParams);
+		}
+		GuiState* state = (GuiState*)GetWindowLongPtrA(hwnd, GWLP_USERDATA);
+		if (state == nullptr)
+			return DefWindowProcA(hwnd, msg, wParam, lParam);   // a few messages come before WM_NCCREATE
+		GuiState& g = *state;
+
 		switch (msg)
 		{
 		case WM_CREATE:
-			stepButton = makeButton(hwnd, "STEP", RIGHT_X + 12, ID_STEP);
-			playButton = makeButton(hwnd, "PLAY", RIGHT_X + 112, ID_PLAY);
+			g.stepButton = makeButton(hwnd, "STEP", RIGHT_X + 12, ID_STEP);
+			g.playButton = makeButton(hwnd, "PLAY", RIGHT_X + 112, ID_PLAY);
 			makeButton(hwnd, "SLOWER", RIGHT_X + 212, ID_SLOWER);
 			makeButton(hwnd, "FASTER", RIGHT_X + 312, ID_FASTER);
 			return 0;
@@ -723,23 +741,23 @@ namespace
 			switch (LOWORD(wParam))
 			{
 			case ID_STEP:
-				setPlaying(hwnd, false);
-				doStep(hwnd);
+				setPlaying(hwnd, g, false);
+				doStep(hwnd, g);
 				break;
 			case ID_PLAY:
-				setPlaying(hwnd, !playing);
+				setPlaying(hwnd, g, !g.playing);
 				break;
 			case ID_SLOWER:
-				if (speedIndex > 0)
-					speedIndex--;
+				if (g.speedIndex > 0)
+					g.speedIndex--;
 				break;
 			case ID_FASTER:
-				if (speedIndex < SPEED_COUNT - 1)
-					speedIndex++;
+				if (g.speedIndex < SPEED_COUNT - 1)
+					g.speedIndex++;
 				break;
 			}
-			if (playing)
-				SetTimer(hwnd, ID_TIMER, SPEED_MS[speedIndex], nullptr);   // same id -> replaces the old delay
+			if (g.playing)
+				SetTimer(hwnd, ID_TIMER, SPEED_MS[g.speedIndex], nullptr);   // same id -> replaces the old delay
 			InvalidateRect(hwnd, nullptr, FALSE);
 			return 0;
 
@@ -748,7 +766,7 @@ namespace
 			return TRUE;
 
 		case WM_TIMER:
-			doStep(hwnd);
+			doStep(hwnd, g);
 			return 0;
 
 		case WM_ERASEBKGND:
@@ -765,7 +783,7 @@ namespace
 			HBITMAP bmp = CreateCompatibleBitmap(dc, rc.right, rc.bottom);
 			HGDIOBJ oldBmp = SelectObject(memDC, bmp);
 			fillRect(memDC, 0, 0, rc.right, rc.bottom, COLOR_BG);
-			drawAll(memDC);
+			drawAll(memDC, g);
 			BitBlt(dc, 0, 0, rc.right, rc.bottom, memDC, 0, 0, SRCCOPY);
 			SelectObject(memDC, oldBmp);
 			DeleteObject(bmp);
@@ -785,10 +803,9 @@ namespace
 
 void GuiView::run(Supermarket& supermarket)
 {
-	sm = &supermarket;
-	playing = false;
-	stepsDone = 0;
-	makeStars();
+	GuiState g;              // all GUI state lives here (no global variables)
+	g.sm = &supermarket;
+	makeStars(g);
 	HINSTANCE instance = GetModuleHandleA(nullptr);
 
 	WNDCLASSEXA wc = {};
@@ -804,7 +821,7 @@ void GuiView::run(Supermarket& supermarket)
 	RECT r = { 0, 0, WINDOW_W, WINDOW_H };
 	AdjustWindowRect(&r, style, FALSE);
 	HWND hwnd = CreateWindowExA(0, wc.lpszClassName, "Supermarket Rush - Simulation", style,
-		CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, instance, nullptr);
+		CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, instance, &g);
 	if (hwnd == nullptr)
 		return;   // main() still finishes the simulation and writes the output
 
@@ -819,5 +836,4 @@ void GuiView::run(Supermarket& supermarket)
 	}
 
 	UnregisterClassA(wc.lpszClassName, instance);
-	sm = nullptr;
 }

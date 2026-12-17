@@ -56,12 +56,12 @@ private:
 	bool removeFromRegularQueues(Customer* c);      
 	void log(const string& line);
 
-	// smartlane
-	bool switchMode = false;
-	int switchThreshold = 3;
-	int** distanceMatrix = nullptr;
-	void SwitchLanes();
-	Counter* FindNearestAvailableCounter(Counter* source) const;
+	// Bonus 3: Smart Lane Switching
+	bool switchMode = false;           // on only in Switch mode AND when the input has a distance table
+	int switchThreshold = 3;           // a Regular customer may switch after waiting MORE than this
+	int** distanceMatrix = nullptr;    // N x N walking distances between counters (owned here)
+	void SwitchLanes();                // move long-waiting Regular customers to a free counter
+	Counter* FindNearestAvailableCounter(Counter* source) const;   // O(N) search by distance
 
 public:
 	Supermarket();
@@ -112,6 +112,8 @@ public:
 	const LinkedQueue<Customer*>& getWaitingForCounter() const;
 	const LinkedStack<Transaction*>& getHistory() const;
 
-	//smart lane
-	void setSwitchSettings(bool enabled, int threshold, int** distances);
+	// Bonus 3: Smart Lane Switching
+	void setSwitchSettings(bool enabled, int threshold, int** distances);   // used by FileIO
+	void setSwitchMode(bool on);       // used by main (the user's Switch mode choice)
+	bool isSwitchMode() const;
 };

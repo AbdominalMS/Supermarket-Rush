@@ -161,6 +161,8 @@ bool FileIO::loadInput(const string& fileName, Supermarket& sm)
 			sm.addEvent(ev);
 	}
 
+	// Bonus 3: optional distance table after the events (N lines of N integers).
+	// If it is missing or incomplete, switching stays off.
 	if (n > 0)
 	{
 		int firstVal = 0;
