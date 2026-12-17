@@ -51,10 +51,17 @@ private:
 	void assignCounters();          // Express first, then Regular
 
 	Counter* chooseQueueFor(Customer* c) const;     // smallest load, Standard before Express, then lower number
-	bool startService(Customer* c, Counter* counter); // deduct stock, compute ST & bill; false if nothing accepted
+	bool startService(Customer* c, Counter* counter, int walkingtime = 0); // deduct stock, compute ST & bill; false if nothing accepted
 	int computePriority(Customer* c) const;         
 	bool removeFromRegularQueues(Customer* c);      
 	void log(const string& line);
+
+	// smartlane
+	bool switchMode = false;
+	int switchThreshold = 3;
+	int** distanceMatrix = nullptr;
+	void SwitchLanes();
+	Counter* FindNearestAvailableCounter(Counter* source) const;
 
 public:
 	Supermarket();
@@ -104,4 +111,7 @@ public:
 	const PriQueue<Customer*>& getExpressQueue() const;
 	const LinkedQueue<Customer*>& getWaitingForCounter() const;
 	const LinkedStack<Transaction*>& getHistory() const;
+
+	//smart lane
+	void setSwitchSettings(bool enabled, int threshold, int** distances);
 };

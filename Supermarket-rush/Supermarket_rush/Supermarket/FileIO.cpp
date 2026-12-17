@@ -161,6 +161,49 @@ bool FileIO::loadInput(const string& fileName, Supermarket& sm)
 			sm.addEvent(ev);
 	}
 
+	if (n > 0)
+	{
+		int firstVal = 0;
+		if (in >> firstVal)
+		{
+			int** distances = new int* [n];
+			for (int i = 0; i < n; i++)
+				distances[i] = new int[n];
+
+			bool valid = true;
+			distances[0][0] = firstVal;
+
+			for (int i = 0; i < n && valid; i++)
+			{
+				for (int j = (i == 0 ? 1 : 0); j < n; j++)
+				{
+					if (!(in >> distances[i][j]))
+					{
+						valid = false;
+						break;
+					}
+				}
+			}
+
+			if (valid)
+			{
+				const int DEFAULT_SWITCH_THRESHOLD = 3; 
+				sm.setSwitchSettings(true, DEFAULT_SWITCH_THRESHOLD, distances);
+			}
+			else
+			{
+				for (int i = 0; i < n; i++)
+					delete[] distances[i];
+				delete[] distances;
+				sm.setSwitchSettings(false, 0, nullptr);
+			}
+		}
+		else
+		{
+			sm.setSwitchSettings(false, 0, nullptr);
+		}
+	}
+
 	return true;
 }
 

@@ -15,11 +15,9 @@ using namespace std;
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 
-// Arcade pixel theme: everything (text included) is drawn from small squares.
-// Text uses our own 5x7 pixel font below, so no font file is needed.
+
 namespace
 {
-	// ---------------- window size and layout (pixels) ----------------
 	const int WINDOW_W = 1300, WINDOW_H = 790;
 	const int HEADER_H = 96;
 	const int LEFT_X = 10, LEFT_END = 862;              // counters + queues area

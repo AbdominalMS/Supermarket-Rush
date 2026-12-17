@@ -177,6 +177,14 @@ Supermarket::~Supermarket()
 	Event* ev = nullptr;
 	while (events.dequeue(ev))
 		delete ev;
+
+	if (distanceMatrix != nullptr)
+	{
+		for (int i = 0; i < counterCount; ++i)
+			delete[] distanceMatrix[i];
+		delete[] distanceMatrix;
+		distanceMatrix = nullptr;
+	}
 }
 
 // ================= entry points =================
@@ -200,6 +208,7 @@ void Supermarket::step()
 	endBreaksAndOpenCounters();
 	executeEvents();
 	autoEscalate();
+	SwitchLanes();
 	assignCounters();
 	currentTime++;
 }
@@ -284,6 +293,7 @@ void Supermarket::finishServices()
 	}
 }
 
+
 void Supermarket::endBreaksAndOpenCounters()
 {
 	if (counters == nullptr)
@@ -292,28 +302,38 @@ void Supermarket::endBreaksAndOpenCounters()
 	for (int i = 0; i < counterCount; ++i)
 	{
 		Counter* ctr = counters[i];
+
 		if (ctr == nullptr)
 			continue;
 
-		if (ctr->getStatus() == CounterStatus::NOT_OPEN && ctr->getOpenTime() <= currentTime)
+		if (ctr->getStatus() == CounterStatus::NOT_OPEN &&
+			ctr->getOpenTime() <= currentTime)
+		{
 			ctr->open();
-		else if (ctr->getStatus() == CounterStatus::ON_BREAK && ctr->getBreakEndTime() <= currentTime)
+		}
+		else if (ctr->getStatus() == CounterStatus::ON_BREAK &&
+			ctr->getBreakEndTime() <= currentTime)
+		{
 			ctr->endBreak();
+		}
 	}
 
-	// Regular customers who checked in while no counter was open join a queue now (in arrival order).
-	// Their join time is NOT reset: their waiting time keeps counting from check-in.
 	Customer* c = nullptr;
+
 	while (waitingForCounter.peek(c))
 	{
 		Counter* ctr = chooseQueueFor(c);
+
 		if (ctr == nullptr)
-			break;                                   // still no open counter
+			break;
 
 		waitingForCounter.dequeue(c);
-		ctr->getQueue().enqueue(c);
+
+		if (c != nullptr)
+			ctr->getQueue().enqueue(c);
 	}
 }
+
 
 void Supermarket::executeEvents()
 {
@@ -481,7 +501,7 @@ Counter* Supermarket::chooseQueueFor(Customer* c) const
 	return best;
 }
 
-bool Supermarket::startService(Customer* c, Counter* counter)
+bool Supermarket::startService(Customer* c, Counter* counter, int walkingtime)
 {
 	if (c == nullptr || counter == nullptr)
 		return false;
@@ -534,9 +554,10 @@ bool Supermarket::startService(Customer* c, Counter* counter)
 
 	int perItem = (counter->getType() == CounterType::EXPRESS) ? expressPerItem : standardPerItem;
 	int serviceTime = totalAcceptedItems * perItem + payDuration + bagDuration;
-	int finishTime = currentTime + serviceTime;
+	int effectiveStartTime = currentTime + walkingtime;
+	int finishTime = effectiveStartTime + serviceTime;
 
-	c->setServiceInfo(counter->getId(), currentTime, serviceTime, totalAcceptedItems, billTotal);
+	c->setServiceInfo(counter->getId(), effectiveStartTime, serviceTime, totalAcceptedItems, billTotal);
 	c->setStatus(CustomerStatus::IN_SERVICE);
 	counter->startService(c, finishTime);
 	return true;
@@ -585,42 +606,41 @@ void Supermarket::log(const string& line)
 // ================= customer operations =================
 
 // C event: a customer arrives.
+
 void Supermarket::checkIn(Customer* c)
 {
 	if (c == nullptr)
 		return;
 
-	// Remember the customer so L and U events can find it by ID
 	customers.insert(c->getId(), c);
 
 	stats.totalCustomers++;
+
 	if (c->getType() == CustomerType::EXPRESS)
 		stats.expressCustomers++;
 	else
 		stats.regularCustomers++;
 
-	// Express customers go to the store-wide priority queue
 	if (c->getType() == CustomerType::EXPRESS)
 	{
 		expressQueue.enqueue(c, computePriority(c));
 		return;
 	}
 
-	// Regular customers join the queue of the least loaded open counter
+	c->setJoinQueueTime(currentTime);
+
 	Counter* ctr = chooseQueueFor(c);
+
 	if (ctr == nullptr)
 	{
-		// Design decision: no counter is open yet, so the customer waits until one opens.
-		// This time counts in its waiting time (WT starts at check-in).
 		waitingForCounter.enqueue(c);
 		return;
 	}
 
 	ctr->getQueue().enqueue(c);
-	c->setJoinQueueTime(currentTime);
 }
 
-// L event: a customer leaves before being served.
+
 void Supermarket::customerLeave(int customerId)
 {
 	Customer* c = nullptr;
@@ -925,7 +945,158 @@ void Supermarket::undoLastTransaction()
 	delete tx;
 }
 
-// ================= getters =================
+
+
+
+Counter* Supermarket::FindNearestAvailableCounter(Counter* source) const
+{
+	if (distanceMatrix == nullptr ||
+		source == nullptr ||
+		counters == nullptr ||
+		counterCount <= 0)
+	{
+		return nullptr;
+	}
+
+	int sourceIndex = source->getId() - 1;
+
+	if (sourceIndex < 0 || sourceIndex >= counterCount)
+		return nullptr;
+
+	Counter* best = nullptr;
+	int bestDistance = INT_MAX;
+
+	for (int i = 0; i < counterCount; ++i)
+	{
+		Counter* candidate = counters[i];
+
+		if (candidate == nullptr || candidate == source)
+			continue;
+
+		if (!candidate->isAvailable())
+			continue;
+
+		int distance = distanceMatrix[sourceIndex][i];
+
+		if (distance < 0)
+			continue;
+
+		if (best == nullptr || distance < bestDistance)
+		{
+			best = candidate;
+			bestDistance = distance;
+		}
+		else if (distance == bestDistance)
+		{
+			if (candidate->getType() == CounterType::STANDARD &&
+				best->getType() != CounterType::STANDARD)
+			{
+				best = candidate;
+			}
+			else if (candidate->getType() == best->getType() &&
+				candidate->getId() < best->getId())
+			{
+				best = candidate;
+			}
+		}
+	}
+
+	return best;
+}
+
+
+
+void Supermarket::SwitchLanes()
+{
+
+	if (currentTime == 20)
+	if (!switchMode ||
+		distanceMatrix == nullptr ||
+		counters == nullptr ||
+		counterCount <= 0)
+	{
+		return;
+	}
+
+	for (int i = 0; i < counterCount; ++i)
+	{
+		Counter* source = counters[i];
+
+		if (source == nullptr)
+			continue;
+
+		int sourceIndex = source->getId() - 1;
+
+		if (sourceIndex < 0 || sourceIndex >= counterCount)
+			continue;
+
+		LinkedQueue<Customer*>& q = source->getQueue();
+
+		int count = q.getCount();
+
+		if (count == 0)
+			continue;
+
+		Customer** customerSnapshot = new Customer * [count];
+
+		q.toArray(customerSnapshot);
+
+		for (int j = 0; j < count; ++j)
+		{
+			Customer* c = customerSnapshot[j];
+
+			if (c == nullptr)
+				continue;
+
+			if (c->getStatus() != CustomerStatus::WAITING ||
+				c->getType() != CustomerType::REGULAR ||
+				c->isEscalated())
+			{
+				continue;
+			}
+
+			int waitingTime = currentTime - c->getJoinQueueTime();
+
+			if (waitingTime <= switchThreshold)
+				continue;
+
+			Counter* target = FindNearestAvailableCounter(source);
+
+			if (target == nullptr)
+				continue;
+
+			int targetIndex = target->getId() - 1;
+
+			if (targetIndex < 0 || targetIndex >= counterCount)
+				continue;
+
+			int walkingTime = distanceMatrix[sourceIndex][targetIndex];
+
+			if (walkingTime < 0)
+				continue;
+
+			if (!removeFromRegularQueues(c))
+				continue;
+
+			log("SWITCH " + to_string(c->getId()) + " from C" + to_string(source->getId()) +
+				" to C" + to_string(target->getId()) + " (walk=" + to_string(walkingTime) + ")");
+
+			startService(c, target, walkingTime);
+		}
+
+		delete[] customerSnapshot;
+	}
+}
+
+
+void Supermarket::setSwitchSettings(bool enabled, int threshold, int** distances) {
+	switchMode = enabled;
+	switchThreshold = threshold;
+	distanceMatrix = distances;
+	
+
+}
+
 
 int Supermarket::getCounterCount() const { return counterCount; }
 Counter* Supermarket::getCounter(int index) const { return counters[index]; }
