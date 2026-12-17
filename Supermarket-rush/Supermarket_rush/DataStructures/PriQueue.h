@@ -33,6 +33,7 @@ public:
 	bool dequeue(T& item, int& priority);
 	bool peek(T& item, int& priority) const;
 	bool remove(const T& item);   // for a Leave event on a waiting Express customer
+	void toArray(T* arr) const;   // copies items in service order (highest priority first)
 };
 
 // ---------- PriQueue<T> member functions ----------
@@ -151,4 +152,26 @@ bool PriQueue<T>::remove(const T& item) {
 	}
 
 	return false;
+}
+
+// Used by the display (console / GUI). The heap array is not sorted, so we copy
+// it and sort the copy by priority (insertion sort, highest first). The heap itself is not changed.
+template <typename T>
+void PriQueue<T>::toArray(T* arr) const
+{
+	HeapEntry* copy = new HeapEntry[count > 0 ? count : 1];
+	for (int i = 0; i < count; i++)
+	{
+		HeapEntry current = heap[i];
+		int j = i - 1;
+		while (j >= 0 && copy[j].priority < current.priority)
+		{
+			copy[j + 1] = copy[j];
+			j--;
+		}
+		copy[j + 1] = current;
+	}
+	for (int i = 0; i < count; i++)
+		arr[i] = copy[i].item;
+	delete[] copy;
 }

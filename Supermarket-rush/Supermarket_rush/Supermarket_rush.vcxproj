@@ -156,6 +156,8 @@
     <ClInclude Include="Models\Transaction.h" />
     <ClInclude Include="Supermarket\FileIO.h" />
     <ClInclude Include="Supermarket\Supermarket.h" />
+    <ClInclude Include="Views\ConsoleView.h" />
+    <ClInclude Include="Views\GuiView.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Events\CustomerEvents.cpp" />
@@ -168,6 +170,8 @@
     <ClCompile Include="Models\Transaction.cpp" />
     <ClCompile Include="Supermarket\FileIO.cpp" />
     <ClCompile Include="Supermarket\Supermarket.cpp" />
+    <ClCompile Include="Views\ConsoleView.cpp" />
+    <ClCompile Include="Views\GuiView.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="Sample1.txt" />
@@ -180,6 +184,8 @@
     <Text Include="Sample8.txt" />
     <Text Include="Sample9.txt" />
     <Text Include="Sample10.txt" />
+    <Text Include="Sample11_GUI.txt" />
+    <Text Include="Sample12_GUI.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
